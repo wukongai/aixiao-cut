@@ -1,0 +1,50 @@
+id: text-motion-warm-book
+skill: text-motion-card
+category: text-motion
+style_code: A
+display_name: 暖白书单治愈风
+rhythm: 舒缓呼吸
+renderer_variant: warm_book
+aliases:
+  - 暖白
+  - 书单
+  - 治愈
+  - 风格A
+  - warm-book
+canvas:
+  ratio: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+safe_area:
+  top_ratio: 0.16
+  bottom_ratio: 0.23
+  right_ratio: 0.16
+  left_ratio: 0.08
+palette:
+  background: "#FAF6EE"
+  text: "#1D1B18"
+  accent: "#B8292F"
+  muted: "#6E655B"
+  card_bg: "#FFFDF9"
+typography:
+  headline_px: 64
+  body_px: 38
+  badge_px: 44
+  max_chars_per_beat: 48
+layout:
+  text_align: center
+  supports_align_override: true
+motion:
+  enter: soft_fade_rise
+  default_beat_sec: 3.8
+subtitle:
+  enabled: false
+audio:
+  mode: bgm_only
+  bgm_mood: warm_piano
+  forbid_voiceover: true
+quality_gates:
+  - 暖白纸底 + 墨黑居中大字 + 深红关键词高亮
+  - 严禁人声配音与任何测试水印
+  - 所有文字稳落在 9:16 手机中间安全区

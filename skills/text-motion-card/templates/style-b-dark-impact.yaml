@@ -1,0 +1,50 @@
+id: text-motion-dark-impact
+skill: text-motion-card
+category: text-motion
+style_code: B
+display_name: 暗黑冲击痛点风
+rhythm: 鼓点冲击
+renderer_variant: dark_impact
+aliases:
+  - 暗黑
+  - 痛点
+  - 冲击
+  - 风格B
+  - dark-impact
+canvas:
+  ratio: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+safe_area:
+  top_ratio: 0.16
+  bottom_ratio: 0.23
+  right_ratio: 0.16
+  left_ratio: 0.08
+palette:
+  background: "#111318"
+  text: "#F5F7FA"
+  accent: "#F5B82E"
+  muted: "#A3ACB9"
+  card_bg: "#1B1F27"
+typography:
+  headline_px: 72
+  body_px: 36
+  badge_px: 48
+  max_chars_per_beat: 44
+layout:
+  text_align: left
+  supports_strike_through: true
+motion:
+  enter: punch_pop
+  default_beat_sec: 3.3
+subtitle:
+  enabled: false
+audio:
+  mode: bgm_only
+  bgm_mood: dark_tension
+  forbid_voiceover: true
+quality_gates:
+  - 深黑高级底 + 左对齐超大主词 + 金色重点 + 误区划掉动效
+  - 严禁人声配音与任何测试水印
+  - 配合鼓点节奏切页，守住手机安全区

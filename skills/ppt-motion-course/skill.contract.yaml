@@ -1,0 +1,77 @@
+schema_version: "1.0"
+name: ppt-motion-course
+version: "0.1.0"
+profile: team
+role: stage-skill
+stage_number: 2
+
+inputs:
+  - name: text
+    type: string
+    required: true
+    description: 80-200 字干货课件或热点快讯文案（支持 --text 或 --text-file）
+  - name: style
+    type: enum[A, B, C]
+    required: false
+    default: A
+    description: 风格预设（A 浅米白学院微课 / B 白板手绘科普 / C 热点新闻图文快讯）
+  - name: assets_dir
+    type: path
+    required: false
+    description: 可选素材目录，优先读取其中图片与录音文件
+  - name: voice
+    type: path
+    required: false
+    description: 可选用户自有录音文件，传入时直接按其时长驱动全片节奏
+  - name: slide_image
+    type: list[string]
+    required: false
+    description: 可选指定页图片覆盖，格式为 页码=路径（如 2=./slide2.png）
+
+outputs:
+  - name: outline_md
+    path: "<out>/OUTLINE.md"
+    description: 供确认的分镜大纲与每页素材来源清单
+  - name: missing_image_prompts
+    path: "<out>/MISSING_IMAGE_PROMPTS.md"
+    description: 缺图页面的中文生图与免版权图库搜索建议
+  - name: subtitles_srt
+    path: "<out>/subtitles.srt"
+    description: 与真实配音时长对齐的同步中文字幕
+  - name: final_mp4
+    path: "<out>/renders/<template_id>.mp4"
+    description: 通过声画对齐与安全区校验的 9:16 课件动效成片（仅 --render 产出）
+  - name: qa_manifest
+    path: "<out>/qa/qa-manifest.json"
+    description: 声画对齐、主图不裁切、字体与安全区自动验收清单
+
+stops:
+  - 文案为空时停止并向用户索要干货要点
+  - 产出分镜大纲后停在确认点，用户确认后再执行 --render
+  - 有声风格（A/B）缺少任何配音引擎与用户录音时阻断渲染，不冒充有声成片
+  - 安全区、字体或主图裁切检查不通过时阻断渲染
+
+forbidden:
+  - 用无声画面冒充风格 A/B 的有声课件成片
+  - 使用 cover 模式粗暴裁切课件图片里的文字
+  - 未经用户确认分镜直接渲染输出或调用付费云 API
+
+approvals:
+  - action: render_course_mp4
+    mode: dry_run_first
+    required: true
+
+templates:
+  - templates/style-a-academy-course.yaml
+  - templates/style-b-whiteboard-sketch.yaml
+  - templates/style-c-news-flash.yaml
+
+scripts:
+  - path: scripts/run_ppt_course.py
+    purpose: 优先读取 assets 图片与录音、缺图自动补卡、声画时长对齐与 9:16 渲染
+
+tests:
+  - path: tests/self-test.json
+    purpose: 隔离环境自测 3 套课件模板、contain 防裁切与安全区底线
+  - path: tests/test_ppt_motion_course.py
+    purpose: 完整回归测试（含 assets 优先读取、缺图补卡、真实声画时长对齐与渲染烟测）

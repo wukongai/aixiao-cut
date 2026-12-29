@@ -1,0 +1,50 @@
+id: text-motion-minimal-list
+skill: text-motion-card
+category: text-motion
+style_code: C
+display_name: 极简快讯清单风
+rhythm: 利落快切
+renderer_variant: minimal_list
+aliases:
+  - 极简
+  - 清单
+  - 快讯
+  - 风格C
+  - minimal-list
+canvas:
+  ratio: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+safe_area:
+  top_ratio: 0.16
+  bottom_ratio: 0.23
+  right_ratio: 0.16
+  left_ratio: 0.08
+palette:
+  background: "#F1F4F8"
+  text: "#0F1E3A"
+  accent: "#1D4ED8"
+  muted: "#475569"
+  card_bg: "#FFFFFF"
+typography:
+  headline_px: 60
+  body_px: 36
+  badge_px: 68
+  max_chars_per_beat: 46
+layout:
+  text_align: left
+  stepped_indent: true
+motion:
+  enter: crisp_step_cut
+  default_beat_sec: 2.9
+subtitle:
+  enabled: false
+audio:
+  mode: bgm_only
+  bgm_mood: news_pulse
+  forbid_voiceover: true
+quality_gates:
+  - 浅灰深蓝撞色 + 超大序号 01/02/03 阶梯递进
+  - 严禁人声配音与任何测试水印
+  - 静音观看也能清晰辨认切页结构，守住手机安全区

@@ -1,0 +1,69 @@
+schema_version: "1.0"
+name: text-motion-card
+version: "0.1.0"
+profile: team
+role: stage-skill
+stage_number: 1
+
+inputs:
+  - name: text
+    type: string
+    required: true
+    description: 40-120 字中文短文案（可通过 --text 或 --text-file 传入）
+  - name: style
+    type: enum[A, B, C]
+    required: false
+    default: A
+    description: 强反差打包风格（A 暖白书单治愈 / B 暗黑冲击痛点 / C 极简快讯清单）
+  - name: align
+    type: enum[center, left]
+    required: false
+    description: 可选对齐覆盖（用于风格 A 居中与左对齐对照实验）
+  - name: bgm
+    type: path
+    required: false
+    description: 可选用户自有纯音乐路径；未传时本地免版权合成对应情绪 BGM
+
+outputs:
+  - name: outline_md
+    path: "<out>/OUTLINE.md"
+    description: 供用户确认的分页大纲与关键词标注
+  - name: hyperframes_project
+    path: "<out>/index.html"
+    description: 自包含 9:16 HyperFrames 网页动效工程
+  - name: final_mp4
+    path: "<out>/renders/<template_id>.mp4"
+    description: 通过 3 眼校验的 9:16 纯 BGM 无水印成片（仅 --render 产出）
+  - name: qa_manifest
+    path: "<out>/qa/qa-manifest.json"
+    description: 风格、字体、安全区与媒体流自动验收清单
+
+stops:
+  - 文案为空时停止并向用户索要短文案
+  - 产出分页大纲后必须停在确认点，用户确认后再执行 --render
+  - 安全区、中文字体或禁水印校验任一不通过时阻断渲染
+
+forbidden:
+  - 在纯文字动效片中叠加人声配音或朗读音轨
+  - 输出任何测试水印字样或越界压字成片
+  - 未经用户确认大纲直接渲染覆写输出目录
+
+approvals:
+  - action: render_mp4_output
+    mode: dry_run_first
+    required: true
+
+templates:
+  - templates/style-a-warm-book.yaml
+  - templates/style-b-dark-impact.yaml
+  - templates/style-c-minimal-list.yaml
+
+scripts:
+  - path: scripts/run_text_motion.py
+    purpose: 生成分页大纲、HyperFrames 工程、安全区硬校验与纯 BGM MP4 渲染
+
+tests:
+  - path: tests/self-test.json
+    purpose: 隔离环境自测 3 套模板完整性与安全区约束
+  - path: tests/test_text_motion_card.py
+    purpose: 完整回归测试（含 3 套风格解析、大纲生成、安全区负例拦截与真实渲染烟测）

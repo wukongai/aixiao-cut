@@ -1,0 +1,52 @@
+schema_version: "1.0"
+name: aixiao-cut
+version: "0.1.0"
+profile: team
+role: orchestrator
+
+inputs:
+  - name: user_intent
+    type: string
+    required: true
+    description: 用户关于安装工作台、查看模板或制作某类短视频的自然语言意图
+  - name: target_dirs
+    type: list[path]
+    required: false
+    description: 可选的宿主 Skill 安装目录列表
+
+outputs:
+  - name: routing_decision
+    type: json
+    description: 匹配到的子 Skill、推荐模板与下一步执行说明
+  - name: install_plan
+    type: text
+    description: install.sh --dry-run 预览计划或 --apply 执行结果
+
+delegates:
+  - skill: text-motion-card
+    when: 纯文字动效视频 + 纯 BGM（第 01 关形态）
+  - skill: ppt-motion-course
+    when: PPT 课件、白板手绘科普或热点新闻图文动效（第 02 关形态）
+
+stops:
+  - 用户未确认 install.sh 预览结果前不得执行 --apply
+  - 未识别出视觉形态或缺少文案时先追问，不直接渲染
+  - 遇到尚未实现的第 03-14 关形态时如实报告缺口，不编造子 Skill
+
+forbidden:
+  - 未经预览直接覆写宿主已有同名 Skill 目录
+  - 修改课程教材正文或搜集公域博主案例
+  - 调用未授权的付费云 API 或写入凭证密钥
+
+approvals:
+  - action: install_workbench_symlinks
+    mode: dry_run_first
+    required: true
+
+scripts:
+  - path: scripts/route_workbench.py
+    purpose: 根据用户需求确定性路由到对应关卡子 Skill 并输出 JSON 建议
+
+tests:
+  - path: tests/self-test.json
+    purpose: 校验总控路由脚本对第 01/02 关及未知形态的确定性输出

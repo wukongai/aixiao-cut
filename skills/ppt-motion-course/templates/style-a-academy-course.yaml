@@ -1,0 +1,52 @@
+id: ppt-course-academy
+skill: ppt-motion-course
+category: ppt-course
+style_code: A
+display_name: 浅米白学院微课风
+rhythm: 讲解同步
+renderer_variant: academy_slide
+aliases:
+  - 学院
+  - 微课
+  - 浅米白
+  - 风格A
+  - academy
+canvas:
+  ratio: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+safe_area:
+  top_ratio: 0.16
+  bottom_ratio: 0.23
+  right_ratio: 0.16
+  left_ratio: 0.08
+palette:
+  background: "#F7F4EC"
+  text: "#1F2937"
+  accent: "#B91C1C"
+  muted: "#4B5563"
+  card_bg: "#FFFFFF"
+typography:
+  headline_px: 54
+  body_px: 34
+  badge_px: 40
+  max_chars_per_beat: 68
+layout:
+  text_align: left
+  image_fit: contain
+motion:
+  enter: gentle_zoom_highlight
+  default_beat_sec: 4.0
+subtitle:
+  enabled: true
+  position: safe_bottom
+audio:
+  mode: voiceover_with_bgm
+  bgm_mood: warm_piano
+  bgm_volume: 0.14
+  require_voiceover: true
+quality_gates:
+  - 浅米白学院纸底 + 清晰结构卡片 + 红字重点框选
+  - 配音时长驱动切页，同步字幕稳落底部 22% 以上安全区
+  - 主图保持 contain 完整缩放，严禁裁切课件文字

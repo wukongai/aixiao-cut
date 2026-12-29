@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aixiao-cut"
+version = "0.1.0"
+description = "aixiao-cut（爱小智剪 · AI 剪辑工作台）：去私有化、可开源、五层解耦的教学与生产一体化 Agent Skill 套件"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+render = [
+    "Pillow>=10.0",
+]
+tts = [
+    "edge-tts>=6.1",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "skills"]
+pythonpath = ["."]

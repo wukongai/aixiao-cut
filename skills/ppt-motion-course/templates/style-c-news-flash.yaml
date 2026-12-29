@@ -1,0 +1,51 @@
+id: ppt-course-news-flash
+skill: ppt-motion-course
+category: ppt-course
+style_code: C
+display_name: 热点新闻图文快讯风
+rhythm: 快讯节奏
+renderer_variant: news_flash
+aliases:
+  - 新闻
+  - 热点
+  - 快讯
+  - 风格C
+  - news-flash
+canvas:
+  ratio: "9:16"
+  width: 1080
+  height: 1920
+  fps: 30
+safe_area:
+  top_ratio: 0.16
+  bottom_ratio: 0.23
+  right_ratio: 0.16
+  left_ratio: 0.08
+palette:
+  background: "#0F172A"
+  text: "#F8FAFC"
+  accent: "#E11D48"
+  muted: "#CBD5E1"
+  card_bg: "#1E293B"
+typography:
+  headline_px: 56
+  body_px: 34
+  badge_px: 40
+  max_chars_per_beat: 64
+layout:
+  text_align: left
+  image_fit: contain
+motion:
+  enter: punch_slide_cut
+  default_beat_sec: 3.2
+subtitle:
+  enabled: false
+audio:
+  mode: bgm_only
+  bgm_mood: news_pulse
+  bgm_volume: 0.72
+  require_voiceover: false
+quality_gates:
+  - 优先展示新闻/主题配图（contain 完整不裁切），缺图自动渲染主题图文卡
+  - 醒目大字条 + 节奏鼓点纯 BGM 快切（亦支持可选用户录音）
+  - 严守手机安全区与零测试水印

@@ -1,0 +1,90 @@
+schema_version: "1.0"
+name: video-case-auditor
+version: "0.1.0"
+profile: team
+role: auditor-and-distiller
+stage_number: 11
+
+inputs:
+  - name: video
+    type: path
+    required: true
+    description: 待审核或待蒸馏的本地视频 MP4 路径
+  - name: mode
+    type: enum[audit, profile, library-index]
+    required: true
+    description: 执行模式（audit 审片 / profile 风格蒸馏 / library-index 风格库登记与校验）
+  - name: stage_or_rules
+    type: string
+    required: false
+    description: audit 模式目标关卡编号（01/02）或自定义 4 层硬门槛规则 YAML 路径
+  - name: upgrade_mode
+    type: enum[A, B, C]
+    required: false
+    default: B
+    description: 蒸馏微升级模式（A 高保真骨架复刻 / B 跨行业换肤微升级 / C 只借节奏融入已有模板）
+  - name: brand_palette
+    type: string
+    required: false
+    description: 目标品牌主配色（背景,文字,高亮三色 hex，防雷同换肤）
+  - name: library_root
+    type: path
+    required: false
+    description: 个人视觉风格库根目录（写入与防漂移校验用）
+
+outputs:
+  - name: audit_result
+    path: "<out>/audit-result.json"
+    description: PASS / REJECT 判定及 4 层逐项证据原因
+  - name: audit_report
+    path: "<out>/AUDIT_REPORT.md"
+    description: 人类可读审片报告与抽帧清单
+  - name: visual_profile
+    path: "<out>/visual-profile.json"
+    description: 4 层视频视觉 DNA 档案（初始 status=draft）
+  - name: theme_tokens
+    path: "<out>/theme-tokens.json"
+    description: 兼容 Remotion/HyperFrames 的换肤后 Theme Token JSON
+  - name: style_library_index
+    path: "<library_root>/style-library-index.json"
+    description: 人工确认后登记并受 SHA-256 保护的个人视觉风格库唯一机器索引
+
+stops:
+  - 缺少视频路径或 audit 模式未指定关卡规则时立即停止并追问
+  - 蒸馏模式命中不可迁移对标黑名单（强剧情实拍/颜值跳舞/电影特效）时立即拦截停止
+  - 蒸馏出 draft 档案后必须停在人工确认点，未确认前严禁激活为 confirmed 风格库条目
+  - 品牌配色与原片过度雷同、负迁移红线缺失或索引 SHA-256 漂移时阻断入库
+
+forbidden:
+  - 未经人工确认将蒸馏草案自动激活写入个人视觉风格库
+  - 照搬原片台词、案例故事、原水印或未换色的原品牌主色调
+  - 在 style-library-index.json 中写入绝对路径、父目录跳转或越界符号链接
+  - 去公域爬取下载视频或改写课程教学大纲
+
+approvals:
+  - action: confirm_and_register_visual_style
+    mode: explicit_human_confirmation
+    required: true
+
+rules:
+  - rules/stage-01-text-motion.yaml
+  - rules/stage-02-ppt-course.yaml
+  - rules/non-transferable-blocklist.yaml
+
+references:
+  - references/four-layer-dna-schema.md
+  - references/visual-style-library.md
+
+scripts:
+  - path: scripts/audit_video.py
+    purpose: 10 秒抽帧与音轨分析，按关卡 4 层视觉硬门槛输出 PASS/REJECT 及逐项原因
+  - path: scripts/distill_style.py
+    purpose: 拦截不可迁移对标、提取 4 层视觉 DNA 与 Theme Token 并生成 3 种微升级草案
+  - path: scripts/style_library_index.py
+    purpose: 同构个人文风库合同，执行人工确认门禁、13 字段契约与磁盘 SHA-256 防漂移校验
+
+tests:
+  - path: tests/self-test.json
+    purpose: 隔离环境自测 3 个主脚本与全部规则文件完整性
+  - path: tests/test_video_case_auditor.py
+    purpose: 全链路回归测试（audit PASS/REJECT、不可迁移拦截、4 层 DNA、3 模式微升级与防漂移入库）

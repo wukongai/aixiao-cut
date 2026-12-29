@@ -1,0 +1,48 @@
+stage: "01"
+stage_name: "第 01 关｜纯文字动效视频（纯 BGM）"
+description: "严格拦截真人出镜、实景混剪、复杂插画、人声配音与水印，只放行纯色/极简质感底 + 大字动效 + 纯 BGM 短片。"
+layer1_content_rhythm:
+  min_duration_sec: 5.0
+  max_duration_sec: 95.0
+  max_avg_shot_sec: 12.0
+  require_cuts: false
+layer2_visual_layout:
+  allowed_aspects:
+    - "9:16"
+    - "vertical_other"
+  max_visual_complexity: 0.56
+  allowed_carriers:
+    - pure_text_or_minimal_card
+    - slide_card_or_graphic
+  require_safe_area_clean: true
+  must_have:
+    - "9:16 竖屏纯色或极简质感底色"
+    - "纯文字大字弹入/关键词高亮/逐句切页"
+  forbidden_tags:
+    - live_action
+    - talking_head
+    - complex_illustration
+    - official_media_news
+    - watermark
+layer3_motion_transition:
+  allowed_transitions:
+    - fade
+    - pop
+    - flip
+    - hard_cut
+    - slide
+layer4_audio_atmosphere:
+  require_audio: true
+  forbid_silent: true
+  allowed_audio_carriers:
+    - bgm_dominant
+    - mixed_audio
+  forbidden_audio_carriers:
+    - speech_or_voiceover_likely
+    - silent
+  forbidden_audio_tags:
+    - voiceover
+    - human_speech
+    - tts_narration
+  must_have:
+    - "100% 纯背景音乐 BGM，严禁任何人声配音或朗读"

@@ -1,0 +1,46 @@
+stage: "02"
+stage_name: "第 02 关｜PPT 与图文动效视频（配音 + 补图）"
+description: "只放行结构化课件卡片、动态 PPT、白板手绘描边或新闻大图图文快讯，严禁 0 图纯文字、真人全程出镜口播或纯风景混剪。"
+layer1_content_rhythm:
+  min_duration_sec: 8.0
+  max_duration_sec: 180.0
+  max_avg_shot_sec: 15.0
+  require_cuts: false
+layer2_visual_layout:
+  allowed_aspects:
+    - "9:16"
+    - "16:9"
+    - "vertical_other"
+  min_visual_complexity: 0.14
+  max_visual_complexity: 0.85
+  allowed_carriers:
+    - slide_card_or_graphic
+    - pure_text_or_minimal_card
+  require_safe_area_clean: false
+  must_have:
+    - "结构化课件卡片 / PPT 页面 / 白板手绘描边 / 或新闻大图图文卡片"
+  forbidden_tags:
+    - pure_text_only_no_graphic
+    - full_talking_head
+    - pure_scenery_montage
+    - watermark
+layer3_motion_transition:
+  allowed_transitions:
+    - zoom
+    - highlight_box
+    - stroke_draw
+    - slide
+    - fade
+layer4_audio_atmosphere:
+  require_audio: true
+  forbid_silent: true
+  allowed_audio_carriers:
+    - speech_or_voiceover_likely
+    - mixed_audio
+    - bgm_dominant
+  forbidden_audio_carriers:
+    - silent
+  forbidden_audio_tags:
+    - silent_only
+  must_have:
+    - "自然人声配音 + 同步字幕（或热点新闻图文快讯风的节奏鼓点纯 BGM）"

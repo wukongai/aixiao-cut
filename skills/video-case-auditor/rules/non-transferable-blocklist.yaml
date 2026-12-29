@@ -1,0 +1,24 @@
+schema_version: "1.0"
+description: "第 11 关《爆款风格蒸馏》不可迁移对标拦截黑名单：只蒸馏结构可迁移的爆款骨架，直接过滤高依赖实拍/颜值/电影特效的对标。"
+blocked_tags:
+  - id: dance_or_appearance
+    label: "纯靠颜值出镜 / 跳舞变装"
+    reason: "流量核心来自真人颜值与肢体表演，而非可程序化复用的视觉排版骨架，无法跨行业迁移。"
+    alternative: "改找同赛道的文字动效、结构卡片或口播图文包装爆款。"
+  - id: heavy_story_live_action
+    label: "强剧情实拍 / 短剧表演"
+    reason: "高度依赖实景场地、演员演技与分镜拍摄脚本，AI 自动剪辑模板无法靠换肤复刻。"
+    alternative: "若想借鉴其节奏，改用模式 C 仅提取前 3 秒钩子停留秒数，不要整片蒸馏。"
+  - id: vfx_cinema
+    label: "电影级 3D / 复杂 CG 特效"
+    reason: "重度依赖专用特效管线与资产制作，超出轻量自动化剪辑工作台的可复用成本边界。"
+    alternative: "拆解成高反差 2D 动效卡片、数据可视化或图文快剪对标。"
+  - id: heavy_ip_expression
+    label: "强个人表情包 / 纯搞笑表演"
+    reason: "依赖特定博主的强人格辨识度，直接模仿易触发低质同质化与观众出戏。"
+    alternative: "转向观点拆解类图文、清单或带结构化花字的口播对标。"
+signal_thresholds:
+  # 高视觉复杂度 + 高频实拍切换且非图文卡片时，触发不可迁移实拍高风险警告/拦截
+  max_transferable_complexity: 0.78
+  min_duration_sec: 4.0
+  max_duration_sec: 300.0

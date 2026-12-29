@@ -20,6 +20,7 @@ def test_registry_auto_discovers_all_skills_and_templates():
     assert "aixiao-cut" in skills
     assert "text-motion-card" in skills
     assert "ppt-motion-course" in skills
+    assert "video-case-auditor" in skills
 
     templates = discover_templates()
     ids = {t.id for t in templates}
@@ -56,7 +57,7 @@ def test_install_script_dry_run_and_apply(tmp_path: Path):
         check=True,
     )
     assert "已安装" in applied.stdout
-    for name in ("aixiao-cut", "text-motion-card", "ppt-motion-course"):
+    for name in ("aixiao-cut", "text-motion-card", "ppt-motion-course", "video-case-auditor"):
         link = target / name
         assert link.is_symlink()
         assert (link / "SKILL.md").is_file()

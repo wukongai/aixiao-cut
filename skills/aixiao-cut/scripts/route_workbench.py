@@ -32,6 +32,18 @@ ROUTE_RULES = [
             "风格 C｜热点新闻图文快讯风 (ppt-course-news-flash)",
         ],
     },
+    {
+        "skill": "video-case-auditor",
+        "stage": "5-搜案例 / 第 11–12 关",
+        "label": "视频视觉审核与爆款风格蒸馏（audit + profile->library-index）",
+        "keywords": ["审片", "审核视频", "视觉硬门槛", "蒸馏", "爆款风格", "视觉dna", "风格库", "auditor", "微升级"],
+        "styles": [
+            "模式 1｜audit 自动审片（PASS/REJECT + 4 层逐项原因）",
+            "模式 2A｜高保真骨架复刻",
+            "模式 2B｜跨行业换肤微升级",
+            "模式 2C｜只借节奏融入已有模板",
+        ],
+    },
 ]
 
 OUT_OF_SCOPE_KEYWORDS = ["改大纲", "搜公域案例", "抓抖音", "发布到抖音", "推布丁", "付费api", "修改video-factory"]

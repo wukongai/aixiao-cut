@@ -41,12 +41,19 @@ aixiao-cut/
 │   │   ├── templates/                 # 暖白书单 / 暗黑冲击 / 极简快讯 YAML
 │   │   ├── scripts/                   # 分页大纲 / 渲染 / 3 眼校验脚本
 │   │   └── tests/                     # 本关回归测试
-│   └── ppt-motion-course/             # 第 02 关：PPT 与图文动效（内置 3 套模板 + 配音补图）
+│   ├── ppt-motion-course/             # 第 02 关：PPT 与图文动效（内置 3 套模板 + 配音补图）
+│   │   ├── SKILL.md
+│   │   ├── skill.contract.yaml
+│   │   ├── templates/                 # 浅米白微课 / 白板手绘 / 热点新闻 YAML
+│   │   ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
+│   │   └── tests/                     # 本关回归测试
+│   └── video-case-auditor/            # 5-搜案例审片 & 第 11/12 关：爆款风格蒸馏与个人风格库
 │       ├── SKILL.md
 │       ├── skill.contract.yaml
-│       ├── templates/                 # 浅米白微课 / 白板手绘 / 热点新闻 YAML
-│       ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
-│       └── tests/                     # 本关回归测试
+│       ├── rules/                     # 关卡 4 层硬门槛 YAML + 不可迁移对标黑名单
+│       ├── references/                # 4 层视觉 DNA 规范 + 个人视觉风格库合同
+│       ├── scripts/                   # audit 审片 / profile 蒸馏 / library-index SHA-256 入库
+│       └── tests/                     # 审片与蒸馏全链路回归测试
 ├── governance/                        # skill-engineering 脱敏 Mini 治理记录
 └── tests/                             # 套件级集成测试
 ```
@@ -58,6 +65,7 @@ aixiao-cut/
 | 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | ✅ v0.1 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
 | 第 02 关 | `ppt-motion-course` | `ppt-course`（PPT 与图文动效） | 浅米白学院微课 / 白板手绘科普 / 热点新闻图文快讯 | A/B 配音+字幕；C 纯 BGM 快切 | ✅ v0.1 |
+| 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
 | 第 03–14 关 | 逐关递增 | 绘本 / MG / 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）

@@ -28,9 +28,9 @@ palette:
   muted: "#475569"
   card_bg: "#FFFFFF"
 typography:
-  headline_px: 60
-  body_px: 36
-  badge_px: 68
+  headline_px: 64
+  body_px: 38
+  badge_px: 88
   max_chars_per_beat: 46
 layout:
   text_align: left

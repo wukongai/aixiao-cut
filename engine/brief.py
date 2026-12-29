@@ -182,7 +182,10 @@ def extract_emphasis(sentence: str) -> tuple[str, str]:
     # 识别「别/不要/不是 X，要/而是 Y」反认知结构
     contrast = re.search(r"(?:别靠|别再|别|不要|不是)([^，,。！？]{2,8})[，,]\s*(?:要造|要|而是)([^，,。！？]{2,8})", sentence)
     if contrast:
-        strike = contrast.group(1).strip()
+        raw_strike = contrast.group(1).strip()
+        # 去掉尾部泛动词，保留最锋利的 2-4 字误区词（如「出租时间赚钱」->「出租时间」）
+        raw_strike = re.sub(r"(?:赚钱|工作|挣钱|做事|消耗)$", "", raw_strike) or raw_strike
+        strike = raw_strike
         highlight = contrast.group(2).strip()
         return highlight, strike
 

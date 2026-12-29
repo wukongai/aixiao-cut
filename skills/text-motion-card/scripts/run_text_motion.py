@@ -116,10 +116,14 @@ def build_text_motion_brief(
         elif variant == "minimal_list":
             badge = "速览"
 
-        # 痛点风强化反认知划掉与大字拆分
+        # 痛点风强化「上行小字划掉误区 + 下行超大金色答案」强反差
         headline = clean_seg
         body = ""
-        if variant == "dark_impact" and "，" in clean_seg and len(clean_seg) > 12:
+        if variant == "dark_impact" and "，" in clean_seg and len(clean_seg) > 10:
+            left, right = clean_seg.split("，", 1)
+            body = left.strip("。")
+            headline = right.strip("。")
+        elif variant == "minimal_list" and "，" in clean_seg and len(clean_seg) > 14:
             left, right = clean_seg.split("，", 1)
             headline = left.strip("。")
             body = right.strip()

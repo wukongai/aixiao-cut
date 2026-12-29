@@ -43,6 +43,7 @@ def test_dry_run_generates_outline_without_mp4(tmp_path: Path):
     assert Path(res["outline_md"]).is_file()
     assert Path(res["index_html"]).is_file()
     assert "睡后资产" in Path(res["outline_md"]).read_text(encoding="utf-8")
+    assert "~~出租时间~~" in Path(res["outline_md"]).read_text(encoding="utf-8")
 
 
 def test_safe_area_rejects_watermark_and_overflow():

@@ -358,24 +358,137 @@ def write_hyperframes_project(
 
 
 def _wrap_chinese(text: str, draw: Any, font: Any, max_width: int) -> list[str]:
+    """语义友好中文换行：若整句超宽且含逗号/顿号/冒号，优先按子句自然断行，避免 2 字孤悬行尾。"""
+    cleaned = text.strip()
+    if not cleaned:
+        return [""]
+    full_box = draw.textbbox((0, 0), cleaned, font=font)
+    if (full_box[2] - full_box[0]) <= max_width and "\n" not in cleaned:
+        return [cleaned]
+
+    # 先按显式换行与逗号/分号切分短语，尽量让每个自然短语独立成行
+    chunks: list[str] = []
+    for para in cleaned.splitlines():
+        parts = [p for p in __import__("re").split(r"(?<=[，,；;：:])", para) if p]
+        chunks.extend(parts or [para])
+
     lines: list[str] = []
-    current = ""
-    for ch in text:
-        if ch == "\n":
-            if current:
-                lines.append(current)
-                current = ""
+    for chunk in chunks:
+        cb = draw.textbbox((0, 0), chunk, font=font)
+        if (cb[2] - cb[0]) <= max_width:
+            lines.append(chunk)
             continue
-        candidate = current + ch
-        bbox = draw.textbbox((0, 0), candidate, font=font)
-        if (bbox[2] - bbox[0]) <= max_width or not current:
-            current = candidate
-        else:
+        current = ""
+        for ch in chunk:
+            candidate = current + ch
+            bbox = draw.textbbox((0, 0), candidate, font=font)
+            if (bbox[2] - bbox[0]) <= max_width or not current:
+                current = candidate
+            else:
+                lines.append(current)
+                current = ch
+        if current:
             lines.append(current)
-            current = ch
-    if current:
-        lines.append(current)
     return lines or [""]
+
+
+def _load_truetype_font(font_path: str, size: int, *, bold: bool = False) -> Any:
+    from PIL import ImageFont
+
+    if bold and font_path.lower().endswith(".ttc"):
+        try:
+            # macOS Hiragino Sans GB.ttc 的 index=1 为 W6 粗黑体，视觉张力明显强于细体
+            return ImageFont.truetype(font_path, size, index=1)
+        except OSError:
+            pass
+    return ImageFont.truetype(font_path, size)
+
+
+def _blend_rgb(c1: tuple[int, int, int], c2: tuple[int, int, int], alpha: float) -> tuple[int, int, int]:
+    a = max(0.0, min(1.0, alpha))
+    return (
+        int(round(c1[0] * (1.0 - a) + c2[0] * a)),
+        int(round(c1[1] * (1.0 - a) + c2[1] * a)),
+        int(round(c1[2] * (1.0 - a) + c2[2] * a)),
+    )
+
+
+def _draw_styled_line(
+    draw: Any,
+    *,
+    x: int,
+    y: int,
+    line: str,
+    font: Any,
+    base_color: tuple[int, int, int],
+    accent_color: tuple[int, int, int],
+    highlight: str = "",
+    strike_text: str = "",
+    highlight_progress: float = 1.0,
+    strike_progress: float = 0.0,
+    highlight_bg: tuple[int, int, int] | None = None,
+    scale: float = 1.0,
+) -> tuple[int, int]:
+    """行内精确逐段渲染：仅对 highlight 词变色/加底色，仅对 strike_text 词画动态划掉线。"""
+    total_box = draw.textbbox((0, 0), line, font=font)
+    total_w = total_box[2] - total_box[0]
+    total_h = total_box[3] - total_box[1]
+
+    # 切分出需要特殊样式的精确片段（不破坏汉字连贯间距）
+    spans: list[tuple[int, int, str]] = []
+    if highlight and highlight in line:
+        start = line.find(highlight)
+        spans.append((start, start + len(highlight), "highlight"))
+    if strike_text and strike_text in line:
+        start = line.find(strike_text)
+        spans.append((start, start + len(strike_text), "strike"))
+    spans.sort(key=lambda item: item[0])
+
+    # 按字符流计算精确偏移
+    cursor_x = x
+    idx = 0
+    n = len(line)
+    hl_color = _blend_rgb(base_color, accent_color, highlight_progress)
+
+    while idx < n:
+        matched = next((sp for sp in spans if sp[0] == idx), None)
+        if matched:
+            seg_text = line[matched[0] : matched[1]]
+            kind = matched[2]
+            seg_box = draw.textbbox((0, 0), seg_text, font=font)
+            seg_w = seg_box[2] - seg_box[0]
+            seg_h = seg_box[3] - seg_box[1]
+            if kind == "highlight":
+                if highlight_bg is not None and highlight_progress > 0.15:
+                    pad_x = max(4, int(6 * scale))
+                    pad_y = max(2, int(4 * scale))
+                    draw.rounded_rectangle(
+                        [cursor_x - pad_x, y - pad_y, cursor_x + seg_w + pad_x, y + seg_h + pad_y],
+                        radius=max(4, int(8 * scale)),
+                        fill=highlight_bg,
+                    )
+                draw.text((cursor_x, y), seg_text, fill=hl_color, font=font)
+            else:
+                draw.text((cursor_x, y), seg_text, fill=base_color, font=font)
+                if strike_progress > 0.02:
+                    mid_y = y + int(seg_h * 0.56)
+                    line_end_x = cursor_x + int(seg_w * min(1.0, strike_progress))
+                    draw.line(
+                        [(cursor_x - int(4 * scale), mid_y), (line_end_x + int(4 * scale), mid_y)],
+                        fill=(239, 68, 68),
+                        width=max(4, int(7 * scale)),
+                    )
+            cursor_x += seg_w
+            idx = matched[1]
+        else:
+            next_start = min((sp[0] for sp in spans if sp[0] > idx), default=n)
+            plain = line[idx:next_start]
+            draw.text((cursor_x, y), plain, fill=base_color, font=font)
+            p_box = draw.textbbox((0, 0), plain, font=font)
+            cursor_x += p_box[2] - p_box[0]
+            idx = next_start
+
+    return total_w, total_h
 
 
 def render_mp4_with_pillow_ffmpeg(
@@ -432,10 +545,10 @@ def render_mp4_with_pillow_ffmpeg(
     badge_size = max(22, int(round(int(template["typography"].get("badge_px", 52)) * scale)))
     sub_size = max(18, int(round(32 * scale)))
 
-    font_head = ImageFont.truetype(font_path, headline_size)
-    font_body = ImageFont.truetype(font_path, body_size)
-    font_badge = ImageFont.truetype(font_path, badge_size)
-    font_sub = ImageFont.truetype(font_path, sub_size)
+    font_head = _load_truetype_font(font_path, headline_size, bold=True)
+    font_body = _load_truetype_font(font_path, body_size, bold=False)
+    font_badge = _load_truetype_font(font_path, badge_size, bold=True)
+    font_sub = _load_truetype_font(font_path, sub_size, bold=False)
 
     renders_dir = out_dir / "renders"
     renders_dir.mkdir(parents=True, exist_ok=True)
@@ -508,38 +621,84 @@ def render_mp4_with_pillow_ffmpeg(
     sub_h = int(round(safe.safe_height * 0.14)) if show_subtitle else 0
 
     try:
+        total_beats = len(brief.beats)
         for beat in brief.beats:
             n_frames = max(1, int(round(beat.duration_sec * render_fps)))
             for f_idx in range(n_frames):
                 progress = f_idx / float(max(n_frames - 1, 1))
-                ease = 1.0 - (1.0 - min(progress * 3.2, 1.0)) ** 3
+                ease = 1.0 - (1.0 - min(progress * 3.0, 1.0)) ** 3
+                fade_alpha = min(1.0, progress * 3.6)
 
                 img = Image.new("RGB", (width, height), bg_rgb)
                 draw = ImageDraw.Draw(img)
 
-                # 背景氛围装饰（保证 3 套风格强视觉反差）
+                # 背景氛围装饰（3 套风格呈现明显高定视觉反差）
                 if variant == "warm_book":
-                    # 暖白宣纸边框微纹
-                    draw.rectangle(
+                    # 暖白宣纸精致细框 + 顶部书摘页码
+                    draw.rounded_rectangle(
                         [safe.left, safe.top, safe.right, safe.bottom],
-                        outline=(226, 214, 198),
+                        radius=max(10, int(18 * scale)),
+                        fill=(255, 253, 248),
+                        outline=(225, 214, 196),
                         width=max(2, int(3 * scale)),
                     )
+                    # 顶部小书签红短横线
+                    deco_w = int(68 * scale)
+                    deco_x = (
+                        content_x
+                        if align == "left"
+                        else safe.left + (safe.safe_width - deco_w) // 2
+                    )
+                    draw.rectangle(
+                        [deco_x, safe.top + pad, deco_x + deco_w, safe.top + pad + max(4, int(6 * scale))],
+                        fill=accent_rgb,
+                    )
+                    page_tag = f"{beat.index:02d} / {total_beats:02d}"
+                    pb = draw.textbbox((0, 0), page_tag, font=font_sub)
+                    draw.text(
+                        (safe.right - pad - (pb[2] - pb[0]), safe.top + pad - int(4 * scale)),
+                        page_tag,
+                        fill=(160, 148, 134),
+                        font=font_sub,
+                    )
+                    if align == "left":
+                        draw.rectangle(
+                            [safe.left + pad // 2, safe.top + int(110 * scale), safe.left + pad // 2 + max(4, int(6 * scale)), safe.bottom - int(110 * scale)],
+                            fill=(228, 210, 190),
+                        )
                 elif variant == "dark_impact":
-                    # 顶部金色冲击细线
+                    # 深黑高级卡片 + 动态金色冲击能量条
                     bar_w = int(content_w * ease)
                     draw.rectangle(
-                        [content_x, safe.top + pad, content_x + bar_w, safe.top + pad + max(4, int(8 * scale))],
+                        [content_x, safe.top + pad, content_x + bar_w, safe.top + pad + max(5, int(9 * scale))],
+                        fill=accent_rgb,
+                    )
+                    # 底部节拍进度细线（严格在安全区内）
+                    prog_w = int(content_w * progress)
+                    draw.rectangle(
+                        [content_x, safe.bottom - pad, content_x + content_w, safe.bottom - pad + max(3, int(4 * scale))],
+                        fill=(38, 43, 54),
+                    )
+                    draw.rectangle(
+                        [content_x, safe.bottom - pad, content_x + prog_w, safe.bottom - pad + max(3, int(4 * scale))],
                         fill=accent_rgb,
                     )
                 elif variant == "minimal_list":
-                    # 左侧蓝灰阶梯导引条
+                    # 浅灰深蓝撞色 + 左侧导引条 + 阶梯卡片质感
                     draw.rectangle(
                         [safe.left, safe.top + pad, safe.left + max(6, int(10 * scale)), safe.bottom - pad],
                         fill=accent_rgb,
                     )
+                    step_level = max(0, beat.index - 2) if beat.role == "point" else 0
+                    card_left = content_x + int(step_level * 42 * scale)
+                    draw.rounded_rectangle(
+                        [card_left - int(14 * scale), safe.top + int(90 * scale), safe.right - int(8 * scale), safe.bottom - int(90 * scale)],
+                        radius=max(12, int(20 * scale)),
+                        fill=card_rgb,
+                        outline=(212, 222, 238),
+                        width=max(2, int(3 * scale)),
+                    )
                 elif variant == "news_flash":
-                    # 顶栏新闻快讯红/蓝高亮头带（严格在安全区内）
                     band_h = max(36, int(58 * scale))
                     draw.rectangle(
                         [content_x, safe.top + pad, content_x + content_w, safe.top + pad + band_h],
@@ -552,23 +711,45 @@ def render_mp4_with_pillow_ffmpeg(
                         font=font_body,
                     )
 
-                indent = int((beat.index - 1) * 28 * scale) if variant == "minimal_list" else 0
-                cur_x = content_x + indent
-                cur_w = max(120, content_w - indent)
-                cur_y = safe.top + pad + (int(80 * scale) if variant == "news_flash" else int(36 * scale))
-                cur_y += int((1.0 - ease) * 26 * scale)
+                step_level = max(0, beat.index - 2) if (variant == "minimal_list" and beat.role == "point") else 0
+                indent = int(step_level * 42 * scale) if variant == "minimal_list" else 0
+                cur_x = content_x + indent + (int(12 * scale) if variant == "minimal_list" else 0)
+                cur_w = max(160, content_w - indent - (int(24 * scale) if variant == "minimal_list" else 0))
 
-                # 徽标/超大序号
+                # 垂直居中计算（让纯文字动效稳稳落在视觉黄金中心，而非挤在顶部）
+                is_pure_text = variant in ("warm_book", "dark_impact", "minimal_list") and beat.index not in loaded_images
+                lines = _wrap_chinese(beat.headline, draw, font_head, cur_w)
+                body_lines = _wrap_chinese(beat.body, draw, font_body, cur_w) if beat.body else []
+                line_gap = int(headline_size * 0.42)
+                body_gap = int(body_size * 0.40)
+
+                if is_pure_text:
+                    block_h = 0
+                    if beat.badge:
+                        bb = draw.textbbox((0, 0), beat.badge, font=font_badge)
+                        block_h += (bb[3] - bb[1]) + int(34 * scale)
+                    if variant == "dark_impact" and body_lines:
+                        block_h += len(body_lines) * (body_size + body_gap) + int(28 * scale)
+                    block_h += len(lines) * (headline_size + line_gap)
+                    if variant != "dark_impact" and body_lines:
+                        block_h += int(20 * scale) + len(body_lines) * (body_size + body_gap)
+                    center_top = safe.top + max(pad + int(48 * scale), (safe.safe_height - block_h) // 2)
+                    cur_y = center_top + int((1.0 - ease) * 28 * scale)
+                else:
+                    cur_y = safe.top + pad + (int(80 * scale) if variant == "news_flash" else int(36 * scale))
+                    cur_y += int((1.0 - ease) * 24 * scale)
+
+                # 徽标 / 超大蓝色序号
                 if beat.badge and variant != "news_flash":
                     bbox = draw.textbbox((0, 0), beat.badge, font=font_badge)
                     bx = cur_x if align == "left" else cur_x + (cur_w - (bbox[2] - bbox[0])) // 2
-                    draw.text((bx, cur_y), beat.badge, fill=accent_rgb, font=font_badge)
-                    cur_y += (bbox[3] - bbox[1]) + int(24 * scale)
+                    badge_color = _blend_rgb(bg_rgb, accent_rgb, fade_alpha)
+                    draw.text((bx, cur_y), beat.badge, fill=badge_color, font=font_badge)
+                    cur_y += (bbox[3] - bbox[1]) + int(34 * scale)
 
-                # 课件/图文区域（用户图片 contain 不裁切 / 白板手绘描边 / 自动结构卡片）
+                # 课件/图文区域（第 02 关图片 / 白板手绘 / 结构卡片）
                 if beat.index in loaded_images:
                     box_h = int(round(safe.safe_height * 0.36))
-                    # 轻微平滑推近（1.0 -> 1.04，仍保持 contain 留白不裁切文字）
                     zoom = 1.0 + 0.04 * progress
                     src_im = loaded_images[beat.index]
                     inner_pad = int(14 * scale)
@@ -596,7 +777,6 @@ def render_mp4_with_pillow_ffmpeg(
                         outline=(30, 41, 59),
                         width=max(2, int(4 * scale)),
                     )
-                    # 手绘递进连线与红笔圈重点
                     line_end = cur_x + int(cur_w * (0.18 + 0.64 * min(progress * 2.2, 1.0)))
                     mid_y = cur_y + box_h // 2
                     draw.line(
@@ -640,10 +820,50 @@ def render_mp4_with_pillow_ffmpeg(
                     )
                     cur_y += box_h + int(26 * scale)
 
-                # 主标题（支持关键词高亮与划掉动效）
-                lines = _wrap_chinese(beat.headline, draw, font_head, cur_w)
-                line_gap = int(headline_size * 0.35)
                 max_text_bottom = safe.bottom - sub_h - pad * 2
+                hl_prog = max(0.0, min(1.0, (progress - 0.28) / 0.24))
+                st_prog = max(0.0, min(1.0, (progress - 0.16) / 0.24))
+                text_fg = _blend_rgb(bg_rgb, fg_rgb, fade_alpha)
+                text_muted = _blend_rgb(bg_rgb, muted_rgb, fade_alpha)
+
+                # 风格 B（暗黑冲击）：先渲染上方误区小字（带动态红线划掉），鼓点落下后下方金色大字答案弹入
+                if variant == "dark_impact" and body_lines:
+                    for bl in body_lines[:3]:
+                        bb = draw.textbbox((0, 0), bl, font=font_body)
+                        lw = bb[2] - bb[0]
+                        lh = bb[3] - bb[1]
+                        if cur_y + lh > max_text_bottom:
+                            break
+                        tx = cur_x if align == "left" else cur_x + (cur_w - lw) // 2
+                        _draw_styled_line(
+                            draw,
+                            x=tx,
+                            y=cur_y,
+                            line=bl,
+                            font=font_body,
+                            base_color=text_muted,
+                            accent_color=accent_rgb,
+                            strike_text=beat.strike_text,
+                            strike_progress=st_prog,
+                            scale=scale,
+                        )
+                        cur_y += lh + body_gap
+                    cur_y += int(24 * scale)
+
+                # 主标题（行内精确关键词变色 / 暗黑风鼓点后金色大字弹入）
+                answer_alpha = (
+                    max(0.0, min(1.0, (progress - 0.36) / 0.18))
+                    if (variant == "dark_impact" and body_lines)
+                    else fade_alpha
+                )
+                head_base = (
+                    _blend_rgb(bg_rgb, accent_rgb, answer_alpha)
+                    if (variant == "dark_impact" and body_lines)
+                    else text_fg
+                )
+                hl_bg_color = (219, 234, 254) if variant == "minimal_list" else None
+
+                allow_strike = bool(template.get("layout", {}).get("supports_strike_through", False))
                 for line in lines:
                     bbox = draw.textbbox((0, 0), line, font=font_head)
                     lw = bbox[2] - bbox[0]
@@ -651,26 +871,27 @@ def render_mp4_with_pillow_ffmpeg(
                     if cur_y + lh > max_text_bottom:
                         break
                     tx = cur_x if align == "left" else cur_x + (cur_w - lw) // 2
-                    line_color = accent_rgb if (beat.highlight and beat.highlight in line and len(line) <= len(beat.highlight) + 4) else fg_rgb
-                    draw.text((tx, cur_y), line, fill=line_color, font=font_head)
-                    # 关键词红/金高亮下划线
-                    if beat.highlight and beat.highlight in line and progress > 0.25:
-                        hl_w = int(lw * min((progress - 0.25) / 0.35, 1.0))
-                        draw.rectangle(
-                            [tx, cur_y + lh + int(4 * scale), tx + hl_w, cur_y + lh + max(3, int(7 * scale))],
-                            fill=accent_rgb,
+                    if answer_alpha > 0.02:
+                        _draw_styled_line(
+                            draw,
+                            x=tx,
+                            y=cur_y,
+                            line=line,
+                            font=font_head,
+                            base_color=head_base,
+                            accent_color=accent_rgb,
+                            highlight=beat.highlight,
+                            strike_text=beat.strike_text if (allow_strike and variant != "dark_impact") else "",
+                            highlight_progress=hl_prog,
+                            strike_progress=st_prog if (allow_strike and variant != "dark_impact") else 0.0,
+                            highlight_bg=hl_bg_color,
+                            scale=scale,
                         )
-                    # 误区词划掉线
-                    if beat.strike_text and beat.strike_text in line and progress > 0.2:
-                        st_w = int(lw * min((progress - 0.2) / 0.3, 1.0))
-                        mid = cur_y + lh // 2
-                        draw.line([(tx, mid), (tx + st_w, mid)], fill=accent_rgb, width=max(3, int(6 * scale)))
                     cur_y += lh + line_gap
 
-                # 副文要点
-                if beat.body:
-                    body_lines = _wrap_chinese(beat.body, draw, font_body, cur_w)
-                    cur_y += int(12 * scale)
+                # 副文要点（非暗黑风放在主标题下方）
+                if body_lines and variant != "dark_impact":
+                    cur_y += int(16 * scale)
                     for bl in body_lines[:3]:
                         bbox = draw.textbbox((0, 0), bl, font=font_body)
                         lw = bbox[2] - bbox[0]
@@ -678,8 +899,19 @@ def render_mp4_with_pillow_ffmpeg(
                         if cur_y + lh > max_text_bottom:
                             break
                         tx = cur_x if align == "left" else cur_x + (cur_w - lw) // 2
-                        draw.text((tx, cur_y), bl, fill=muted_rgb, font=font_body)
-                        cur_y += lh + int(body_size * 0.35)
+                        _draw_styled_line(
+                            draw,
+                            x=tx,
+                            y=cur_y,
+                            line=bl,
+                            font=font_body,
+                            base_color=text_muted,
+                            accent_color=accent_rgb,
+                            highlight=beat.highlight,
+                            highlight_progress=hl_prog,
+                            scale=scale,
+                        )
+                        cur_y += lh + body_gap
 
                 # 安全区内同步中文字幕（仅启用字幕的模板）
                 if show_subtitle:

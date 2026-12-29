@@ -5,6 +5,7 @@ style_code: B
 display_name: 暗黑冲击痛点风
 rhythm: 鼓点冲击
 renderer_variant: dark_impact
+artwork: dark-impact.js
 aliases:
   - 暗黑
   - 痛点
@@ -22,20 +23,27 @@ safe_area:
   right_ratio: 0.16
   left_ratio: 0.08
 palette:
-  background: "#111318"
-  text: "#F5F7FA"
-  accent: "#F5B82E"
-  muted: "#A3ACB9"
-  card_bg: "#1B1F27"
+  paper_top: "#080808"
+  background: "#171715"
+  paper_bottom: "#080808"
+  text: "#f8f7f1"
+  accent: "#ffd344"
+  muted: "#67645e"
+  strike: "#fa4335"
 typography:
-  headline_px: 84
-  body_px: 38
-  badge_px: 52
+  family: '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif'
+  weight: 800
+  headline_px: 248
+  body_px: 154
+  badge_px: 56
+  line_limit: 10
   max_chars_per_beat: 44
 layout:
+  grain: 6
   text_align: left
   supports_strike_through: true
 motion:
+  beats_sec: [3.0, 4.5, 4.5, 6.0]
   enter: punch_pop
   default_beat_sec: 3.3
 subtitle:
@@ -43,6 +51,7 @@ subtitle:
 audio:
   mode: bgm_only
   bgm_mood: dark_tension
+  sha256: 1d9ead1124bb39cb1d1fd6701d33b4a7264488aea5d1507596f6c09cd4a342d0
   forbid_voiceover: true
 quality_gates:
   - 深黑高级底 + 左对齐超大主词 + 金色重点 + 误区划掉动效

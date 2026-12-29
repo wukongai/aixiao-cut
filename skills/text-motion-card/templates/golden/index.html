@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>文字动效</title>
+  <style>
+    * { margin: 0; }
+    body, #reading { width: 1080px; height: 1920px; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <main id="reading" data-composition-id="reading" data-width="1080"
+        data-height="1920" data-start="0" data-duration="$duration">
+    <canvas id="screen" width="1080" height="1920"></canvas>
+  </main>
+  <script src="content.js"></script>
+  <script src="paper.js"></script>
+  <script src="artwork.js"></script>
+  <script src="alternates.js"></script>
+  <script src="timeline.js"></script>
+</body>
+</html>

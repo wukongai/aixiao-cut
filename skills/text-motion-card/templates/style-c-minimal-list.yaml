@@ -5,6 +5,7 @@ style_code: C
 display_name: 极简快讯清单风
 rhythm: 利落快切
 renderer_variant: minimal_list
+artwork: minimal-list.js
 aliases:
   - 极简
   - 清单
@@ -22,20 +23,26 @@ safe_area:
   right_ratio: 0.16
   left_ratio: 0.08
 palette:
-  background: "#F1F4F8"
-  text: "#0F1E3A"
-  accent: "#1D4ED8"
-  muted: "#475569"
-  card_bg: "#FFFFFF"
+  paper_top: "#f7f9fd"
+  background: "#f0f4fa"
+  paper_bottom: "#e2e9f3"
+  text: "#0a2352"
+  accent: "#154bd7"
+  muted: "#bdcae0"
 typography:
-  headline_px: 64
-  body_px: 38
-  badge_px: 88
+  family: '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif'
+  weight: 800
+  headline_px: 135
+  body_px: 102
+  badge_px: 368
+  line_limit: 10
   max_chars_per_beat: 46
 layout:
+  grain: 4
   text_align: left
   stepped_indent: true
 motion:
+  beats_sec: [3.2, 4.0, 4.0, 4.8]
   enter: crisp_step_cut
   default_beat_sec: 2.9
 subtitle:
@@ -43,6 +50,7 @@ subtitle:
 audio:
   mode: bgm_only
   bgm_mood: news_pulse
+  sha256: b62e8bbdc91ee1babe25d8f45933abc79b773d1debc9ca3ed9e2a3499856c77b
   forbid_voiceover: true
 quality_gates:
   - 浅灰深蓝撞色 + 超大序号 01/02/03 阶梯递进

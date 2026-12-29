@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 01 关 · 改色与切换风格</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6f2;color:#1b2b26;margin:0;font:14px/1.55 -apple-system,"PingFang SC",sans-serif}main{max-width:815px;padding:21px clamp(13px,3vw,25px);margin:0 auto}
+header,nav,.options,.choices,.row,figcaption,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.options,footer,figcaption{justify-content:space-between}header{color:#48625b;font-size:12px;font-weight:600}.badge{background:#e2ede6;border-radius:1em;color:#145943;padding:3px 10px}h1{margin:14px 0 12px;font-size:clamp(22px,3.5vw,29px);line-height:1.2;letter-spacing:-.04em}nav{border-block:1px solid #d9dcd3;padding:12px 0;gap:5px}button,label{font:inherit;cursor:pointer}button{border:0;background:transparent;padding:7px 12px;color:#364a42;border-radius:8px;font-weight:560}button:hover{background:#e5eae3}button[aria-pressed=true],#play{background:#164e42;color:#fff}button:focus-visible,input:focus-visible{outline:2px solid #3a977f;outline-offset:3px}.options{padding:12px 0 14px}.choices{gap:10px}.swatch{width:24px;height:24px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 1px #1111}.swatch[aria-pressed=true]{outline:2px solid #34413a;outline-offset:2px}input[type=color]{border:0;width:28px;padding:0;height:23px;vertical-align:middle;background:none}input[type=checkbox]{accent-color:#164e42;vertical-align:middle}#tint{font:12px ui-monospace,monospace}.text{color:#425d50;font-size:13px;font-weight:580}#gradient{font-size:13px}#reset{padding:4px 8px;border:1px solid #d6dbd3;font-size:12px}section{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:0;min-width:0}.band{max-width:clamp(460px,65vh,700px);margin:auto}figcaption{margin-bottom:5px;font-weight:640;color:#45554f}figcaption span{font-size:11px;color:#586c64;font-weight:490}.preview{aspect-ratio:9/16;overflow:hidden;background:#e1e6e2;border-radius:10px;position:relative;outline:1px solid #091d150e}canvas{width:100%;height:100%;display:block}footer{margin:14px 0 8px}#play{font-size:13px}p{margin:9px 0 0;color:#3f5048;font-size:14px}small{color:#617468;display:block;line-height:1.55;font-size:12px}#note{padding:9px 12px;background:#ecede6;border-radius:7px}#mode{font-size:12px;color:#4b6256}
+@media(max-width:510px){main{padding-top:14px}nav{padding:9px 0;gap:3px}nav button{flex:1;padding:6px 3px;font-size:13px}.options{gap:10px}.choices{gap:8px}section{gap:9px}figcaption{font-size:13px;gap:3px}figcaption span{font-size:10.5px}.swatch{width:21px;height:21px}#reset{margin-left:auto}p{font-size:13px}#tint{font-size:11px}h1{margin:11px 0}#mode{font-size:11px}}
+#screen{display:none}select{font:inherit;background:#fff;color:#164e42;border:1px solid #bccdc5;border-radius:5px;padding:3px 6px}#mode{display:flex;gap:6px;align-items:center}#undo{font-size:12px;border:1px solid #d6dbd3;padding:4px 8px}#note{overflow-wrap:anywhere}
+</style></head><body><main>
+<header><span>第 01 关　/　纯文字动效</span><span class="badge">样板对照</span></header>
+<h1>同一句话，换色与换风格</h1>
+<nav><button>A　暖白书单</button><button>B　暗黑冲击</button><button>C　极简快讯</button><label style="margin-left:auto">页码 <select id="page" aria-label="选择页码"></select></label></nav>
+<div class="options"><div class="choices"><span class="text">强调色</span><div class="choices" id="swatches"></div><input title="自选强调色" type="color" aria-label="自选强调色"><span id="tint"></span></div>
+<div class="row"><label id="gradient"><input type="checkbox" checked> 同步调整渐变</label><button id="reset">恢复原色</button></div></div>
+<div class="band"><section>
+<figure><figcaption>原样板<span id="base"></span></figcaption><div class="preview"><canvas id="left" width="1080" height="1920"></canvas></div></figure>
+<figure><figcaption>本次调整<span id="custom"></span></figcaption><div class="preview"><canvas id="right" width="1080" height="1920"></canvas></div></figure>
+</section>
+<footer><button id="play">▶　重播本页动效</button><span id="mode">静音预览 <button id="undo">回到本次方案</button></span></footer>
+<p id="note"></p>
+<p><small>预览不写回原样板。把想改的部位和颜色告诉 AI，就能另存一版。</small></p>
+</div></main>
+<canvas id="screen" width="1080" height="1920" hidden></canvas>
+<script src="content.js"></script>
+<script src="paper.js"></script>
+<script src="artwork.js"></script>
+<script src="alternates.js"></script>
+<script src="timeline.js"></script>
+<script>
+(() => {
+const Q=s=>document.querySelector(s),tabs=[...document.querySelectorAll('nav button')];
+const palettes=[['#116653','#2046b5','#873a65','#844514','#9b1e35'],['#50debb','#7dbaff','#e9a5ff','#ff9469','#ffd344'],['#116653','#ab2138','#6841ad','#92470c','#154bd7']];
+
+const check=Q('#gradient input'), picker=Q('input[type=color]'), select=Q('#page');
+const master={style:look.base,colors:{},pages:{},linked:true};
+let live=structuredClone(look), timer, playing=false, now=0;
+const changedPage=Object.keys({...look.pages,...look.colors}).find(i=>i!=='0');
+const local=pages.find(p=>Object.keys(look.colors[p.index]||{}).some(k=>k!=='accent'));
+let beat=local || pages[Number(changedPage)-1] || pages[1] || pages[0];
+for(const p of pages)select.add(new Option(p.index+' / '+pages.length,p.index));
+select.value=beat.index;
+function code(){return live.pages[beat.index]||live.style}
+function hold(){return beat.end_sec-Math.min(.6,beat.duration_sec/6)}
+function paint(which,variant,t){
+ applyFrame(t,variant);
+ Q(which).getContext('2d').drawImage(screenCanvas,0,0);
+}
+function draw(t){
+ now=t;
+ paint('#left',master,t);
+ paint('#right',live,t);
+}
+function stop(){
+ cancelAnimationFrame(timer);
+ playing=false; Q('#play').textContent='▶　重播本页动效';
+}
+function show(){
+ const id=code(), i='ABC'.indexOf(id), palette=themes[id].palette;
+ const hex=live.colors[beat.index]?.accent||live.colors[0]?.accent||palette.accent;
+ tabs.forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)));
+ Q('#base').textContent=look.base+' · '+themes[look.base].palette.accent.toUpperCase();
+ Q('#custom').textContent=id+' · '+hex.toUpperCase();
+ Q('#tint').textContent=hex.toUpperCase(); picker.value=hex;
+ Q('#gradient').hidden=id!=='B'; check.checked=live.linked;
+ const sw=Q('#swatches');sw.replaceChildren();
+ for(const c of palettes[i]){
+  const b=document.createElement('button'); b.style.background=c;
+  b.className='swatch'; b.title=c; b.setAttribute('aria-label','选用 '+c);
+  b.setAttribute('aria-pressed',String(c===hex));
+  b.onclick=()=>recolor(c);sw.append(b);
+ }
+ let msg=['强调色用于重点字、印章、下划线和进度点。','强调色联动金字渐变、光晕、编号和转场。','强调色用于序号、进度条和封面色块。'][i];
+ if(id==='B'&&!live.linked)msg='只换强调色，渐变两端和光晕保留原色。';
+ if(id!==look.base) msg='右侧切换为'+themes[id].display_name+'。'+msg;
+ const scoped={...live.colors[0],...live.colors[beat.index]};
+ const labels={focus:'重点字',body:'正文',title:'标题',background:'背景',number:'编号',rule:'分隔线',progress:'进度',seal:'印章',underline:'下划线',strike:'删除线',mark:'斜杠',glow:'光晕',block:'反白条',book:'书名',wipe:'转场'};
+ const picked=Object.entries(scoped).filter(([k])=>k!=='accent').map(([k,v])=>(labels[k]||'「'+k.slice(5)+'」')+' '+v.toUpperCase());
+ if(picked.length) msg='单独指定了'+picked.join('、')+'。'+msg;
+ const rgb=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+ if(id==='B'?lum<.17:lum>.30)msg+=' 请检查手机上的文字对比度。';
+ Q('#note').textContent=msg; draw(now);
+}
+function recolor(hex){
+ (live.colors[beat.index]??={}).accent=hex;
+ show();
+}
+function refresh(){stop();now=hold();show()}
+tabs.forEach((b,i)=>b.onclick=()=>{
+ const id='ABC'[i];
+ if(id!==code()){
+  const old=live.colors[0];
+  if(old)for(const b of pages)live.colors[b.index]={...old,...live.colors[b.index]};
+  delete live.colors[0];delete live.colors[beat.index];
+  live.pages[beat.index]=id;
+ }
+ refresh();
+});
+select.onchange=()=>{beat=pages[Number(select.value)-1];refresh()};
+picker.oninput=()=>recolor(picker.value);
+check.onchange=()=>{live.linked=check.checked;show()};
+Q('#reset').onclick=()=>recolor(themes[code()].palette.accent);
+Q('#undo').onclick=()=>{live=structuredClone(look);refresh()};
+Q('#play').onclick=()=>{
+ if(playing){refresh();return}
+ playing=true;Q('#play').textContent='Ⅱ　停在完整画面';
+ const start=performance.now();
+ function iterate(ts){
+  const t=beat.start_sec+Math.max(0,ts-start)/1000;
+  draw(Math.min(t,hold()));
+  if(t<hold())timer=requestAnimationFrame(iterate);else stop();
+ }
+ timer=requestAnimationFrame(iterate);
+};
+refresh();
+})();
+</script></body></html>

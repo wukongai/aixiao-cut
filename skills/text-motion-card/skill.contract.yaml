@@ -1,6 +1,7 @@
 schema_version: "1.0"
 name: text-motion-card
-version: "0.1.0"
+version: "0.3.0"
+kind: atomic
 profile: team
 role: stage-skill
 stage_number: 1
@@ -8,8 +9,29 @@ stage_number: 1
 inputs:
   - name: text
     type: string
-    required: true
-    description: 40-120 字中文短文案（可通过 --text 或 --text-file 传入）
+    required: false
+    description: 新建工程使用 --text 或 --text-file，续改使用 --from-project，二者择一
+  - name: from_project
+    type: path
+    required: false
+    description: 上一版工程目录，只读大纲与验收信息，使用不同的输出目录
+  - name: edit
+    type: string
+    required: false
+    description: 可重复，指定整片或某一页的风格、部位、原文和颜色
+  - name: color
+    type: string
+    required: false
+    description: 指定页码、元素与色号，可重复，--accent 指定全片强调色
+  - name: gradient
+    type: boolean
+    required: false
+    default: true
+    description: B 强调色联动渐变及光晕
+  - name: reset
+    type: boolean
+    required: false
+    description: 恢复最初样板后另存
   - name: style
     type: enum[A, B, C]
     required: false
@@ -22,7 +44,7 @@ inputs:
   - name: bgm
     type: path
     required: false
-    description: 可选用户自有纯音乐路径；未传时本地免版权合成对应情绪 BGM
+    description: 可选用户自有纯音乐路径；默认按模板选用已核对指纹的本地原配乐
 
 outputs:
   - name: outline_md
@@ -31,6 +53,9 @@ outputs:
   - name: hyperframes_project
     path: "<out>/index.html"
     description: 自包含 9:16 HyperFrames 网页动效工程
+  - name: preview_html
+    path: "<out>/preview.html"
+    description: 原样板与本次方案逐页对照，试色、切换风格、重播和还原
   - name: final_mp4
     path: "<out>/renders/<template_id>.mp4"
     description: 通过 3 眼校验的 9:16 纯 BGM 无水印成片（仅 --render 产出）
@@ -39,7 +64,8 @@ outputs:
     description: 风格、字体、安全区与媒体流自动验收清单
 
 stops:
-  - 文案为空时停止并向用户索要短文案
+  - 文案与原工程均为空时索要短文案
+  - 目标不明确、样式不支持该部位或无法保留原稿与配乐时停止
   - 产出分页大纲后必须停在确认点，用户确认后再执行 --render
   - 安全区、中文字体或禁水印校验任一不通过时阻断渲染
 
@@ -60,10 +86,32 @@ templates:
 
 scripts:
   - path: scripts/run_text_motion.py
-    purpose: 生成分页大纲、HyperFrames 工程、安全区硬校验与纯 BGM MP4 渲染
+    purpose: 绑定文案和模板，输出大纲、预览工程和验收清单
+  - path: scripts/edits.py
+    purpose: 将简短的调整指令转为可校验的局部参数，避免写入预设
+  - path: scripts/golden_render.py
+    purpose: 调用 HyperFrames，选择原配乐并合成单音轨 MP4
+  - path: scripts/golden_checks.py
+    purpose: 核对字形、动效边界和成片逐帧差异
+  - path: scripts/verify_frames.js
+    purpose: 在预检的浏览器里测量实绘文字与原稿覆盖率
 
 tests:
   - path: tests/self-test.json
     purpose: 隔离环境自测 3 套模板完整性与安全区约束
+  - path: tests/test_edits.py
+    purpose: 单页换色、局部词组、续改、风格切换、错误范围、还原与预览一致性
   - path: tests/test_text_motion_card.py
     purpose: 完整回归测试（含 3 套风格解析、大纲生成、安全区负例拦截与真实渲染烟测）
+
+evaluation:
+  case_portfolio:
+    success: 三套同稿成片和独立短稿换词
+    failure: 缺少音乐、水印词及模板指纹异常时拦截
+    high_risk: 禁止插入可执行文案与覆盖旧成片
+  gates:
+    baseline: 每套风格以 v3 的主次层级、节奏、动效和手机阅读体验为对照
+    holdout: 用第二篇未参与设计的短稿检查词组与尾页
+    negative_transfer: 禁止在其他稿件带入示例文字、页码或旧配乐
+    independent_review: 并排检查首屏、各页完整停留帧与转场
+  type_checks: [glyph and its area, music source, mp4 frame comparison]

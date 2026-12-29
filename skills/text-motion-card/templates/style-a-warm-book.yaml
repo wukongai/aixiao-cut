@@ -5,6 +5,7 @@ style_code: A
 display_name: 暖白书单治愈风
 rhythm: 舒缓呼吸
 renderer_variant: warm_book
+artwork: warm-book.js
 aliases:
   - 暖白
   - 书单
@@ -22,20 +23,27 @@ safe_area:
   right_ratio: 0.16
   left_ratio: 0.08
 palette:
-  background: "#FAF6EE"
-  text: "#1D1B18"
-  accent: "#B8292F"
-  muted: "#6E655B"
-  card_bg: "#FFFDF9"
+  paper_top: "#fbf6ec"
+  background: "#f8f1e4"
+  paper_bottom: "#efe4d0"
+  text: "#211e19"
+  accent: "#a12a20"
+  muted: "#a18452"
 typography:
-  headline_px: 64
-  body_px: 38
-  badge_px: 44
+  family: '"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif'
+  weight: 900
+  headline_px: 153
+  body_px: 108
+  badge_px: 35
+  line_limit: 10
   max_chars_per_beat: 48
 layout:
+  grain: 14
+  fibres: 28000
   text_align: center
   supports_align_override: true
 motion:
+  beats_sec: [3.4, 4.8, 5.0, 6.8]
   enter: soft_fade_rise
   default_beat_sec: 3.8
 subtitle:
@@ -43,6 +51,7 @@ subtitle:
 audio:
   mode: bgm_only
   bgm_mood: warm_piano
+  sha256: 98e836096fb2613e8e38a41c0f2c65f0ffc097035a5b6936d2c6c2bb331c68b5
   forbid_voiceover: true
 quality_gates:
   - 暖白纸底 + 墨黑居中大字 + 深红关键词高亮

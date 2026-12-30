@@ -18,6 +18,18 @@ bash install.sh --dry-run
 bash install.sh --apply
 ```
 
+## 学员怎么用
+
+第一次可以这么说。
+
+> 用 story-book-motion 的【水墨代码动画】，把下面这段内容做成视频：小船等了一夜，天亮才发现，绳子还系在自己身上。
+
+也可以只说「黑白心理漫画代码动画：她第一次关掉了工作群的提醒。」已经发送故事时，说「用治愈水彩绘本做这个故事」即可。
+
+第 03 关只用 [story-book-motion](skills/story-book-motion/SKILL.md#学员怎么说)。前三种风格给插画加运镜，后两种让画面里的物体或人物做出动作。出片前会先看到分镜和声音建议。修改时直接说「第三幕慢一点」「把点缀色改成湖蓝」「换个温和的声音」或「存成我的晚风」。
+
+[查看第 03–14 关统一交互规范](governance/mini-governance.md#学员调用规范)
+
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
 打开任意一个关卡目录（如 `skills/text-motion-card/`），都能直接看到工程化分层：
@@ -47,6 +59,7 @@ aixiao-cut/
 │   │   ├── templates/                 # 浅米白微课 / 白板手绘 / 热点新闻 YAML
 │   │   ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
 │   │   └── tests/                     # 本关回归测试
+│   ├── story-book-motion/             # 第 03 关，三种插画运镜和两种代码动画
 │   └── video-case-auditor/            # 5-搜案例审片 & 第 11/12 关：爆款风格蒸馏与个人风格库
 │       ├── SKILL.md
 │       ├── skill.contract.yaml
@@ -65,8 +78,9 @@ aixiao-cut/
 | 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | ✅ v0.1 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
 | 第 02 关 | `ppt-motion-course` | `ppt-course`（PPT 与图文动效） | 浅米白学院微课 / 白板手绘科普 / 热点新闻图文快讯 | A/B 配音+字幕；C 纯 BGM 快切 | ✅ v0.1 |
+| 第 03 关 | `story-book-motion` | 四幕插画与代码动画 | 治愈水彩绘本 / 国风新中式水墨 / 黑白极简心理漫画 / 水墨代码动画 / 黑白心理漫画代码动画 | 按稿选声、逐幕安排语气与停顿 | v1.4.0 |
 | 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
-| 第 03–14 关 | 逐关递增 | 绘本 / MG / 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
+| 第 04–14 关 | 逐关递增 | MG / 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）
 

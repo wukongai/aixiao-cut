@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+STORY_STYLES = json.loads(Path(__file__).with_name('story-styles.json').read_text(encoding='utf-8'))
+
 ROUTE_RULES = [
     {
         "skill": "text-motion-card",
@@ -41,11 +43,8 @@ ROUTE_RULES = [
                      "水墨画风", "水墨动画", "水墨动效", "水墨寓言", "水墨风", "水墨短片",
                      "黑白漫画", "心理漫画", "剪贴漫画", "剪贴画风", "春水风格", "春水模板", "一个句号的女孩",
                      "第03关", "第三关", "一个句号风格", "一个句号模板", "动效代码", "代码动画"],
-        "styles": [
-            "A / B / C · 四幅原创插画或自带图",
-            "D · 只保留水墨画风，按稿重画场景",
-            "E · 沿用漫画女孩，按稿设计动作和情节",
-        ],
+        "styles": [item["display_name"] for item in STORY_STYLES.values()],
+        "templates": STORY_STYLES,
     },
     {
         "skill": "video-case-auditor",
@@ -64,6 +63,46 @@ ROUTE_RULES = [
 OUT_OF_SCOPE_KEYWORDS = ["改大纲", "搜公域案例", "抓抖音", "发布到抖音", "推布丁", "付费api", "修改video-factory"]
 
 
+# Only the request before the first content boundary determines routing.
+# Treat everything after it as text, including quoted instructions or other skill names.
+def separate_request(text):
+    parts = re.split(r"[：:\n+＋]", text, maxsplit=1)
+    if len(parts) == 1:
+        return text, ""
+    if re.search(r"第\s*(?:0?3|三)\s*关|【[^】]+】",parts[0]):
+        return parts[0].strip(),parts[1].strip()
+    # A colon in an unrelated request must not hide a prohibited action.
+    if not any(rule.get("templates") and
+               (rule["skill"] in parts[0].lower() or match_styles(parts[0],[rule]))
+               for rule in ROUTE_RULES):
+        return text, ""
+    return parts[0].strip(), parts[1].strip()
+
+
+def match_styles(header, rules):
+    """Prefer explicit selectors. Resolve overlapping names by position, not keywords."""
+    normalized = re.sub(r"[\s`《》「」“”]", "", header)
+    labels = list(re.finditer(r"【([^】]+)】", normalized))
+    hits = []
+    for rule in rules:
+        for code, item in rule.get("templates", {}).items():
+            title = item["display_name"]
+            for name in [title, *item.get("aliases", [])]:
+                token = re.sub(r"\s", "", name)
+                if not labels and token in ("一个句号","春水") and normalized != token:
+                    if not re.search(r"(?:用|按|的)"+token+r"(?:模板|风格|$)", normalized):
+                        continue
+                for match in re.finditer(re.escape(token),normalized):
+                    # Bracketed selectors match only as a whole. Bare selectors
+                    # elsewhere in the same request are still independent choices.
+                    if any(b.start()<match.start()<b.end() and match.span()!=b.span(1) for b in labels):
+                        continue
+                    hits.append((*match.span(),(rule["skill"],code,title)))
+    # A short alias can be part of another public name, e.g. 心理漫画.
+    return list(dict.fromkeys(key for start,end,key in hits if not any(
+        a<=start and end<=b and b-a>end-start for a,b,_ in hits)))
+
+
 def route_intent(intent: str) -> dict[str, Any]:
     text = intent.strip()
     if not text:
@@ -74,7 +113,8 @@ def route_intent(intent: str) -> dict[str, Any]:
             "available_skills": [r["skill"] for r in ROUTE_RULES],
         }
 
-    lowered = text.lower()
+    header, manuscript = separate_request(text)
+    lowered = header.lower()
     for term in OUT_OF_SCOPE_KEYWORDS:
         if term in lowered:
             return {
@@ -92,6 +132,12 @@ def route_intent(intent: str) -> dict[str, Any]:
     best = explicit[0] if explicit else None
     if best is None and any(word in normal for word in ("审片", "审核视频", "蒸馏", "视觉硬门槛")):
         best = next(r for r in ROUTE_RULES if r["skill"] == "video-case-auditor")
+    matches = match_styles(header, explicit or ROUTE_RULES)
+    if best is None or best.get("templates"):
+        if len(matches)>1:
+            return {"status":"needs_input","matched_skill":None,"reason":"请选一个风格。","styles":[m[2] for m in matches],"manuscript":manuscript}
+        if matches:
+            best = next(r for r in ROUTE_RULES if r["skill"]==matches[0][0])
     if best is None:
         best_score = 0
         for rule in ROUTE_RULES:
@@ -100,6 +146,16 @@ def route_intent(intent: str) -> dict[str, Any]:
                 best_score = score
                 best = rule
 
+    # Preserve unknown personal names for the host. Never silently pick a
+    # nearby public template when one of the choices is unresolved.
+    labels = re.findall(r"【([^】]+)】", header)
+    rules = explicit or ROUTE_RULES
+    if labels and (best is None or best.get("templates")):
+        unknown = [name for name in labels if not match_styles("【"+name+"】",rules)]
+        if unknown:
+            return {"status":"needs_input","matched_skill":explicit[0]["skill"] if explicit else None,
+                    "manuscript":manuscript, "requested_styles":labels,
+                    "reason":"请先核对个人风格，如有多个选择只问要用哪个。"}
     if best and best["skill"] == "story-book-motion" and any(x in lowered for x in ("操作录屏", "实操录屏", "真人剪辑")):
         best = None
     if best is None:
@@ -112,11 +168,13 @@ def route_intent(intent: str) -> dict[str, Any]:
             ],
         }
 
-    if best["skill"] == "story-book-motion":
+    if best.get("templates"):
+        choice = {"style_code":matches[0][1], "style_name":matches[0][2]} if matches else {}
         return {
+            **choice, "manuscript": manuscript,
             "status": "matched", "stage": best["stage"], "matched_skill": best["skill"],
             "label": best["label"], "styles": best["styles"],
-            "next_step": "读取同级 story-book-motion/SKILL.md，直接传递完整需求。明确要求沿用原分镜才选 fixed。新稿先设计独立画面并预览，按子 Skill 的授权与验收流程导出。",
+            "next_step": "读取同级子 Skill，传入已选风格及原文。缺正文先用已有稿件。主动预览分镜，确认后导出。明确要求沿用原分镜才选 fixed。",
         }
 
     return {
@@ -146,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"状态: {result['status']} | 路由目标: {result.get('matched_skill') or '无'}")
+        if result.get("style_name"):
+            print("风格", result["style_name"])
         print(result.get("reason") or result.get("next_step", ""))
     return 0
 

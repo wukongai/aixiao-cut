@@ -1,20 +1,26 @@
 schema_version: "1.0"
 name: story-book-motion
-version: "1.3.0"
+version: "1.4.0"
 profile: team
 kind: workflow
 role: stage-skill
 stage_number: 3
+interaction:
+  required: [style_name, content]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir]
+  local_edits: [color, scene_speed, voice, personal_style]
+  defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
 inputs:
-  - {name: story, type: path, description: 四段文字或含四幕时间轴的 JSON，也可为四段 DOCX}
+  - {name: intent, type: string, description: 一句话风格名加内容，短稿由宿主整理四幕}
+  - {name: story, type: path, description: 一段故事、四段文字或含四幕时间轴的 JSON，也可为四段 DOCX}
   - {name: pictures, type: path, description: A 至 C 需要 01 至 04 四幅插画，D 与 E 原创可选四幅独立背景}
-  - {name: style, type: string, default: A, description: A 水彩 / B 水墨 / C 黑白漫画 / D 春水 / E 一个句号}
+  - {name: style, type: string, default: A, description: 治愈水彩绘本 / 国风新中式水墨 / 黑白极简心理漫画 / 水墨代码动画 / 黑白心理漫画代码动画}
   - {name: mode, type: string, description: style 按画风创新 / character 固定女孩 / fixed 旧版分镜}
   - {name: design, type: path, description: 宿主编写的四幕图层与关键帧，可放进故事 JSON 内}
   - {name: motion, type: object, description: 固定样板故事 JSON 内的水墨主物与题签或漫画符号和结局}
   - {name: emphasis, type: list, description: 故事 JSON 内的可选提色词}
-  - {name: direction, type: string, description: D 和 E 的点缀色、宣纸和按幕快慢指令}
-  - {name: preset, type: path, description: D 和 E 使用的无素材参数文件}
+  - {name: direction, type: string, description: 点缀色、按幕快慢和水墨动画宣纸质感}
+  - {name: preset, type: path, description: 不带故事和素材的个人风格文件}
   - {name: save_preset, type: string, description: 个人风格名称}
   - {name: out, type: path, description: 新工程路径}
   - {name: render, type: boolean, default: false, description: 预览后按明确出片指令执行}
@@ -82,6 +88,7 @@ templates:
   - templates/golden/dot.js
   - templates/golden/story.html
 scripts:
+  - {path: scripts/story_request.py, purpose: 解析风格名，隔离原稿并引导宿主编排短句}
   - {path: scripts/run_story.py, purpose: 预览、渲染与版本保存}
   - {path: scripts/creative.py, purpose: 复用方式、图层数据、素材及无字幕动态校验}
   - {path: scripts/animation.py, purpose: D 和 E 的动作参数、预设、另存、换音与恢复}
@@ -90,6 +97,7 @@ scripts:
   - {path: scripts/voice_local.py, purpose: 可选离线预设音色合成、语速和停顿检查}
   - {path: scripts/story_render.py, purpose: 配音、混音、字体及安全区检查、合成与验收}
 tests:
+  - {path: tests/test_invocation.py, purpose: 一句话选择风格、短稿和个人风格回归}
   - {path: tests/self-test.json, purpose: 隔离自测入口}
   - {path: tests/test_creative.py, purpose: 原创换稿、角色一致、显式固定分镜和旧预设回归}
   - {path: tests/test_voice.py, purpose: 配音判断、换稿拦截、声轨及节奏回归}

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -132,12 +133,21 @@ def resolve_template(
     if not candidates:
         raise ValueError(f"未找到任何可用模板（skill={skill or 'all'}）。")
 
-    for spec in candidates:
-        if spec.id.lower() == query or spec.style_code.lower() == query:
-            return spec
-        aliases = [str(a).lower() for a in spec.data.get("aliases", [])]
-        if query in aliases or query in spec.display_name.lower():
-            return spec
+    query = re.sub(r"[\s`【】《》「」“”]", "", query).removesuffix("模板")
+    if not query:
+        raise ValueError("请提供风格名")
+    for exact in (True, False):
+        hits = []
+        for spec in candidates:
+            names = [spec.id, spec.style_code, spec.display_name, *spec.data.get("aliases", [])]
+            found = query in {re.sub(r"\s", "", str(n).lower()) for n in names}
+            matches = found if exact else query in spec.display_name.lower()
+            if matches:
+                hits.append(spec)
+        if len(hits) == 1:
+            return hits[0]
+        if len(hits) > 1:
+            raise ValueError("请明确选择风格 " + " / ".join(t.display_name for t in hits))
 
     available = ", ".join(f"{c.style_code}:{c.id}({c.display_name})" for c in candidates)
     raise ValueError(f"未匹配到模板 '{selector}'。可选模板: {available}")

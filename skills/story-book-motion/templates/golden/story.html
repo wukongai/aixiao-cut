@@ -11,7 +11,8 @@ imgs=[...document.images],c=document.querySelector("canvas").getContext("2d",{al
 const sceneAt=t=>[0,1,2,3].filter(k=>t>=cuts[k]).pop()||0;
 const clamp=v=>Math.min(1,Math.max(0,v)),smooth=v=>clamp(v)**2*(3-2*clamp(v)), lerp=(a,b,t)=>a+(b-a)*t;
 function page(k,t,alpha){
- const start=cuts[k]-xf[k],end=cuts[k+1]+xf[k+1],im=imgs[k],p=clamp((t-start)/(end-start)),ease=p*.42+smooth(p)*.58;
+ const start=cuts[k]-xf[k],end=cuts[k+1]+xf[k+1],im=imgs[k],u=clamp((t-start)/(end-start)),
+ pace=looks[k].pace??1,p=pace===1?u:u*pace/(1+(pace-1)*u),ease=p*.42+smooth(p)*.58;
  if(!im.naturalWidth) return;
  const [z0,z1,x0,x1,y0,y1]=shots[k],z=lerp(z0,z1,ease),scale=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,
  w=scale*im.naturalWidth,h=scale*im.naturalHeight,x=(W-w)*lerp(x0,x1,ease),y=(H-h)*lerp(y0,y1,ease);

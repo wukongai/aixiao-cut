@@ -10,7 +10,8 @@ from pathlib import Path
 from story_data import ROOT,load,save,require,story,timeline
 from story_render import audio,check_art,digest,stream_canvas,srt
 
-ALIASES={'D':'D','春水':'D','水墨寓言':'D','E':'E','一个句号':'E','黑白心理漫画':'E','心理漫画':'E'}
+from story_request import resolve
+from story_data import ILLUSTRATION_PRESET
 DRAW={'D':'water','E':'dot'}
 NAME=r'[\w-]{1,32}'
 SCHEMA='story-book-motion/animation-v2'
@@ -18,7 +19,7 @@ LEGACY='story-book-motion/animation-v1'
 
 
 def template(code):
-    require(code in DRAW,'请选择 D 春水或 E 一个句号')
+    require(code in DRAW,'请选择水墨代码动画或黑白心理漫画代码动画')
     files=list((ROOT/'templates').glob(f'style-{code.lower()}-*.yaml'))
     require(len(files)==1,'进阶模板缺失或重名')
     result=load(files[0])
@@ -46,7 +47,7 @@ def validate(spec):
         require(type(row['speed']) in (float,int) and .5<=row['speed']<=2,'动作倍率应为 0.5 至 2')
         require(type(row['size']) is int and (42<=row['size']<=80 or row['size']==0),'字号应为 42 至 80，0 自动')
         options=['xuan','rough','warm'] if spec['style']=='D' else ['print']
-        require(row['paper'] in options,'宣纸选项仅适用于春水，支持 xuan、rough、warm')
+        require(row['paper'] in options,'宣纸选项仅适用于水墨代码动画，支持 xuan、rough、warm')
     return spec
 
 
@@ -145,14 +146,19 @@ def write_project(board,spec,art,project):
 
 def route(args):
     if args.style:
-        args.style=ALIASES.get(args.style.strip('《》'),args.style)
-        require(args.style in ('A','B','C','D','E'),'找不到指定风格')
-    if args.from_project:
+        args.style=resolve(args.style)
+    require(not (args.preset and args.from_project),'个人风格搭配新故事使用')
+    require(not args.save_preset or re.fullmatch(NAME,args.save_preset),'预设名限 1 到 32 个文字、数字、横线或下划线')
+    if args.preset:
+        args.spec=load(args.preset)
+        advanced=args.spec.get('schema')!=ILLUSTRATION_PRESET
+        if not advanced:require(not args.style,'已选个人插画风格，无需再指定模板')
+    elif args.from_project:
         advanced=(args.from_project/'animation.json').is_file()
         if args.style: require((args.style in DRAW)==advanced,'跨插画与动画请用 --story 另建工程')
-    else: advanced=args.style in DRAW or bool(args.preset)
+    else: advanced=args.style in DRAW
     if not advanced:
-        require(not (args.preset or args.save_preset or args.direction or args.mode or args.design),'动画预设和口语微调用于 D/E')
+        require(not (args.mode or args.design),'分层动作与角色模式仅用于代码动画')
     return advanced
 
 
@@ -188,10 +194,8 @@ def mark_words(board):
         cue[3]=next((m for m in marks if m in cue[2]),'')
 
 
-def produce(args):
+def produce(args,data):
     require(not args.replace,'单图替换使用 A/B/C，原创动画可使用 --pictures 四幅新背景')
-    require(not args.preset or not args.from_project,'个人风格搭配新故事使用')
-    require(not args.save_preset or re.fullmatch(NAME,args.save_preset),'预设名限 1 到 32 个文字、数字、横线或下划线')
     replacing=bool(args.tts or args.speech or args.voice_plan or args.auto_voice)
     legacy=False
     pics=[]
@@ -225,8 +229,7 @@ def produce(args):
         premixed=previous['premixed']
     else:
         require(not args.reset,'恢复需要提供 --from-project')
-        data=story(args.story)
-        spec=validate(load(args.preset)) if args.preset else defaults(args.style)
+        spec=validate(args.spec) if args.preset else defaults(args.style)
         require(not args.style or args.style==spec['style'],'预设和风格冲突')
         # Legacy presets stored a system voice even if the author never chose it.
         # Re-assess every new story unless the caller pins the narrator.
@@ -251,7 +254,7 @@ def produce(args):
         art=creative.direct(data,spec,pics)
         ready=art['ready']
         beats=[item['shot'] for item in art['design']['frames']] if ready else []
-    plan=dict(engine='canvas',style=code,mode=mode,policy=creative.policy(template(code),mode),ready=ready,beats=beats,motion=art,
+    plan=dict(engine='canvas',style=code,style_name=template(code)['display_name'],mode=mode,policy=creative.policy(template(code),mode),ready=ready,beats=beats,motion=art,
               lines=data['lines'],looks=spec,missing_images=[],preset=args.save_preset,
               voice=voice,narration=args.tts if args.tts else voice['source'])
     if args.mix:

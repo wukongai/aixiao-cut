@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.1.1"
+version: "0.2.0"
 profile: team
 role: orchestrator
 
@@ -17,7 +17,7 @@ inputs:
 outputs:
   - name: routing_decision
     type: json
-    description: 匹配到的子 Skill、推荐模板与下一步执行说明
+    description: 命中的子 Skill、公开风格名、内部风格码、独立的原稿和下一步执行说明
   - name: install_plan
     type: text
     description: install.sh --dry-run 预览计划或 --apply 执行结果
@@ -28,7 +28,7 @@ delegates:
   - skill: ppt-motion-course
     when: PPT 课件、白板手绘科普或热点新闻图文动效（第 02 关形态）
   - skill: story-book-motion
-    when: 四幕绘本、水墨风格、固定角色心理漫画与代码动画（第 03 关）
+    when: 治愈水彩绘本、国风新中式水墨、黑白极简心理漫画、水墨代码动画、黑白心理漫画代码动画（第 03 关）
 
 stops:
   - 用户未确认 install.sh 预览结果前不得执行 --apply
@@ -48,6 +48,9 @@ approvals:
 scripts:
   - path: scripts/route_workbench.py
     purpose: 根据用户需求确定性路由到对应关卡子 Skill 并输出 JSON 建议
+
+templates:
+  - scripts/story-styles.json
 
 tests:
   - path: tests/self-test.json

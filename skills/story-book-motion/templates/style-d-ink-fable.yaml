@@ -3,7 +3,8 @@
   "skill": "story-book-motion",
   "category": "story-book",
   "style_code": "D",
-  "display_name": "春水 · 水墨寓言代码动画",
+  "display_name": "水墨代码动画",
+  "aliases": ["春水", "水墨寓言", "水墨寓言代码动画", "春水风格", "春水模板", "春水 · 水墨寓言代码动画"],
   "rhythm": "四幕随旁白对齐，幕内动作独立调速",
   "canvas": {
     "ratio": "9:16",

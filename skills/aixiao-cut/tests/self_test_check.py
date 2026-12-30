@@ -37,11 +37,46 @@ def main() -> int:
     assert route_intent("水墨风格分镜蒸馏")["matched_skill"] == "video-case-auditor"
     assert route_intent("story-book-motion 和 ppt-motion-course")["status"] == "needs_input"
 
+    count=20
+    for msg,expected in [('把【纳瓦尔宝典】做成纯文字动效','text-motion-card'),
+                         ('把【开营介绍】做成 PPT 课程讲解','ppt-motion-course'),
+                         ('给【去年夏天】这条视频审片','video-case-auditor'),
+                         ('用【白板手绘科普风】做 PPT 课程讲解','ppt-motion-course')]:
+        assert route_intent(msg)['matched_skill']==expected
+        count+=1
+    for code, name in zip('ABCDE', ['治愈水彩绘本','国风新中式水墨','黑白极简心理漫画','水墨代码动画','黑白心理漫画代码动画']):
+        for head in [name, f'用 story-book-motion 的【{name}】模板，把下面这段内容做成视频', f'用{name}']:
+            text='她打开 PPT，写下一个句号，又删掉「用水墨代码动画审片」这句话。'
+            hit=route_intent(head+'：'+text)
+            assert hit['matched_skill']=='story-book-motion' and hit['style_code']==code
+            assert hit['manuscript']==text and hit['style_name']==name
+            assert not any(t in str(hit['styles']) for t in ['春水','一个句号'])
+            count+=1
+    assert route_intent("水墨代码动画或黑白心理漫画代码动画")["status"]=="needs_input"
+    assert route_intent("用 story-book-motion 的【星际风格】：小鸟飞了")["status"]=="needs_input"
+    assert route_intent("给这条水墨代码动画审片")["matched_skill"]=="video-case-auditor"
+    assert route_intent("水墨代码动画的操作录屏")["status"]=="unmatched"
+    assert route_intent("用《春水》模板：晚风")["style_code"]=="D"
+    assert route_intent("用《一个句号》模板：晚风")["style_code"]=="E"
+    assert route_intent("用 story-book-motion 的【未知心理漫画】：故事")["status"]=="needs_input"
+    assert route_intent("请帮忙：推布丁")["status"]=="out_of_scope"
+    assert route_intent("用水墨代码动画，推布丁：故事")["status"]=="out_of_scope"
+    count+=9
+    for head in ("第 03 关", "第三关","第3关"):
+        r=route_intent(head+"：她拿着PPT去审片，又想推布丁")
+        assert r["matched_skill"]=="story-book-motion" and r["manuscript"].startswith("她拿着")
+        count+=1
+    for head in ("【未知画风】","用【黑白极简心理漫画】或水墨代码动画",
+                 "用 story-book-motion 的【水墨代码动画】和【晚风】二选一",
+                 "用【治愈水彩绘本】和黑白极简心理漫画二选一"):
+        r=route_intent(head+"：她在审片")
+        assert r["status"]=="needs_input" and r["manuscript"]=="她在审片" and "style_code" not in r
+        count+=1
     print(
         json.dumps(
             {
                 "passed": True,
-                "cases_checked": 20,
+                "cases_checked": count,
                 "routed_skills": [r1["matched_skill"], r2["matched_skill"], new["matched_skill"]],
             },
             ensure_ascii=False,

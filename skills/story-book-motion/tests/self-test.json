@@ -46,6 +46,15 @@
         "passed",
         "cases"
       ]
+    },
+    {
+      "id": "one-line-invocation",
+      "script": "tests/test_invocation.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ]
     }
   ]
 }

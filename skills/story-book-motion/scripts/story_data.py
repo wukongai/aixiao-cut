@@ -11,7 +11,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = {'.png','.jpeg','.jpg','.webp'}
-KEYS = ('ink','accent','shade','size','speed','style')
+KEYS = ('ink','accent','shade','size','speed','style','pace')
 
 
 def load(path):
@@ -84,6 +84,7 @@ def validate_looks(looks):
         require(all(re.fullmatch(r'#[0-9a-fA-F]{6}',look['palette'][k]) for k in KEYS[:3]),'色值请用 #RRGGBB')
         require(re.fullmatch(r'(?:600|bold) (?:4[2-9]|[5-7]\d|80)px [\w\s",\-]+',look['typography']['font']),'字体声明无效')
         require(look['typography']['baseline']==1391 and look['typography']['spacing'] in [3,4],'字幕位置不符')
+        require(type(look.get('pace',1)) in (float,int) and .5<=look.get('pace',1)<=2,'运镜速度越界')
         q=look['camera']
         require(len(q)==6 and all(1<=x<=1.8 for x in q[:2]) and all(0<=x<=1 for x in q[2:]),'运镜参数越界')
 
@@ -110,12 +111,15 @@ def edit(looks,settings):
                 require(42<=int(value)<=80,'字号范围为 42 到 80')
                 ty=t['typography']
                 ty['font']=re.sub(r'\d+px',str(int(value))+'px',ty['font'])
+            elif key=='pace':
+                t['pace']=float(value)
             elif key=='speed':
                 factor=float(value)
                 require(0<=factor<=2,'运镜倍率须在 0 到 2 之间')
                 cam=t['camera']
                 for j in [0,2,4]:
-                    cam[j+1]=cam[j]+(cam[j+1]-cam[j])*factor
+                    lo,hi=(1,1.8) if j==0 else (0,1)
+                    cam[j+1]=max(lo,min(hi,cam[j]+(cam[j+1]-cam[j])*factor))
     validate_looks(updated)
     return updated
 
@@ -181,3 +185,33 @@ def segment(data,durations,pad=.35,tail=1.05,*,phrasing=False,pauses=None):
         cuts.append(round(start+length+rest,5))
     cuts[-1]=math.ceil(cuts[-1]*30)/30
     return dict(data,cuts=cuts,cues=cues)
+
+
+ILLUSTRATION_PRESET = 'story-book-motion/illustration-v1'
+
+
+def illustration_preset(looks):
+    """Store only the four visual treatments, never the manuscript, assets or cast."""
+    validate_looks(looks)
+    return dict(schema=ILLUSTRATION_PRESET, scenes=[
+        dict(style=row['style_code'], camera=row['camera'], palette=row['palette'],pace=row.get('pace',1),
+             size=int(re.search(r'(\d+)px',row['typography']['font'])[1])) for row in looks])
+
+
+def restore_illustration(spec):
+    require(isinstance(spec,dict) and set(spec)=={'schema','scenes'}
+            and spec['schema']==ILLUSTRATION_PRESET and isinstance(spec['scenes'],list)
+            and len(spec['scenes'])==4,'插画预设需要四幕')
+    looks=[]
+    for i,row in enumerate(spec['scenes']):
+        require(isinstance(row,dict) and set(row)=={'style','camera','palette','size','pace'}
+                and isinstance(row['palette'],dict) and set(row['palette'])=={'ink','accent','shade'}
+                and isinstance(row['camera'],list) and all(type(v) in (int,float) for v in row['camera'])
+                and type(row['size'])==int and 42<=row['size']<=80,'插画参数无效')
+        base=scene(row['style'],i)
+        base.update(camera=row['camera'],palette=row['palette'])
+        if row['pace']!=1: base['pace']=row['pace']
+        base['typography']['font']=re.sub(r'\d+px',str(row['size'])+'px',base['typography']['font'])
+        looks.append(base)
+    validate_looks(looks)
+    return looks

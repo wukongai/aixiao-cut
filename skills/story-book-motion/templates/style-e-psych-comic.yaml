@@ -1,0 +1,74 @@
+{
+  "id": "story-psych-comic",
+  "skill": "story-book-motion",
+  "category": "story-book",
+  "style_code": "E",
+  "display_name": "一个句号 · 黑白极简心理漫画代码动画",
+  "rhythm": "四幕随旁白对齐，幕内动作独立调速",
+  "canvas": {
+    "ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "ink": "#121316",
+    "accent": "#ed3e31",
+    "shade": "#fff7df"
+  },
+  "typography": {
+    "font": "900 69px \"Heiti SC\",sans-serif",
+    "baseline": 1405
+  },
+  "audio": {
+    "mode": "voice-bgm",
+    "music_gain": 0.115
+  },
+  "paper": "print",
+  "default_mode": "character",
+  "keep": [
+    "黑白剪纸轮廓",
+    "粗墨线与网点",
+    "留纸白",
+    "局部点色"
+  ],
+  "fixed": {
+    "time": [
+      0,
+      4.5,
+      10.48,
+      14.63,
+      20
+    ],
+    "beats": [
+      "消息弹出",
+      "符号压顶、反复写信",
+      "天亮收到回复",
+      "揭晓结局"
+    ],
+    "key": "ending",
+    "default": "cat",
+    "variants": {
+      "cat": {
+        "symbol": "dot",
+        "note": "对不起…",
+        "reply": "喵"
+      },
+      "bowls": {
+        "symbol": "clock",
+        "note": "其实…",
+        "reply": "回来吃饭"
+      },
+      "letter": {
+        "symbol": "clock",
+        "note": "我想说…",
+        "reply": "收到啦"
+      }
+    }
+  }
+}

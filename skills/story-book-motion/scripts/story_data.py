@@ -156,11 +156,19 @@ def split_line(line):
     return parts
 
 
-def segment(data,durations,pad=.35,tail=1.05):
+def segment(data,durations,pad=.35,tail=1.05,*,phrasing=False):
     cuts=[0.];cues=[]
     for i,(line,length) in enumerate(zip(data['lines'],durations)):
         start=cuts[-1]+pad
         parts=split_line(line)
+        if phrasing:
+            # Preserve punctuation in short lines. Keep complete phrases for longer narration.
+            plain=line.rstrip('。；，,;')
+            if len(plain)<=10:
+                parts=[plain]
+            else:
+                parts=[p for chunk in re.split(r'[，。；,;]',line) if norm(chunk)
+                       for p in split_line(chunk)]
         count=sum(map(len,parts))
         s=0
         for phrase in parts:

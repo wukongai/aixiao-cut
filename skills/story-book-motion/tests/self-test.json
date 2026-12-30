@@ -19,6 +19,24 @@
         "passed",
         "cases"
       ]
+    },
+    {
+      "id": "advanced-animation",
+      "script": "tests/test_advanced.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ]
+    },
+    {
+      "id": "creative-policies",
+      "script": "tests/test_creative.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ]
     }
   ]
 }

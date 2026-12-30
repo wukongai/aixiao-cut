@@ -17,7 +17,12 @@ def parse():
     source=p.add_mutually_exclusive_group(required=True)
     source.add_argument('--story',type=Path)
     source.add_argument('--from-project',type=Path)
-    p.add_argument('--style',choices=['A','B','C'])
+    p.add_argument('--style',help='A/B/C 插画，D 春水，E 一个句号')
+    p.add_argument('--mode',help='style 只锁画风 | character 固定角色 | fixed 复用旧片分镜')
+    p.add_argument('--design',type=Path,help='宿主按稿创作的四幕图层 JSON')
+    p.add_argument('--preset',type=Path)
+    p.add_argument('--save-preset',metavar='NAME')
+    p.add_argument('--direction',help='进阶模板的局部调整，例如第三幕慢一点')
     p.add_argument('--pictures',type=Path)
     p.add_argument('--replace',action='append',default=[],metavar='N=FILE')
     p.add_argument('--edit',action='append',default=[],metavar='[N.]KEY=VALUE')
@@ -47,6 +52,9 @@ def previous(root):
 
 
 def main(args):
+    from animation import route, produce
+    if route(args):
+        return produce(args)
     if args.from_project:
         require(not (args.music or args.tts or args.mix or args.speech),'续改保留声音，换稿请新建工程')
         base=args.from_project.resolve()
@@ -109,7 +117,9 @@ if __name__=='__main__':
             require(request=={'self_test':True},'请指定 --story 或 --from-project')
             for style in 'ABC':
                 validate_looks([scene(style,i) for i in range(4)])
-            print(json.dumps({'passed':True,'templates_checked':3}))
+            from animation import defaults
+            for style in 'DE': defaults(style)
+            print(json.dumps({'passed':True,'templates_checked':5}))
         else: main(parse())
     except Exception as ex:
         print('未交付成片 · '+str(ex),file=sys.stderr)

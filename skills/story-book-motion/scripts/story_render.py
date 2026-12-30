@@ -42,7 +42,7 @@ def ff(*args):
     return run(['ffmpeg','-nostdin','-n','-v','error',*args])
 
 
-def audio(args,board,work):
+def audio(args,board,work,*,locked=False,voice_only=False):
     """A complete, timed mix is reused losslessly. Fresh stories use four voice clips."""
     mix=work/'sound.wav'
     if args.mix:
@@ -52,7 +52,7 @@ def audio(args,board,work):
         else: ff('-i',args.mix,'-vn','-ar',48000,'-ac',2,'-c:a','pcm_s16le',mix)
         require(not args.music,'成品混音不能叠加第二条配乐')
     else:
-        require(args.music and args.music.is_file(),'请提供授权配乐 --music，或使用带时间轴的 --mix')
+        require((voice_only and not args.music) or (args.music and args.music.is_file()),'请提供授权配乐 --music，或使用带时间轴的 --mix')
         clips=numbered(args.speech,{'.wav','.m4a','.mp3','.aiff','.flac'}) if args.speech else []
         if args.speech: require(all(clips),'缺少独立旁白 01 到 04')
         else: require(args.tts and shutil.which('say'),'需要本地 say 或提供 --speech 四条录音')
@@ -66,12 +66,22 @@ def audio(args,board,work):
             raw=ff('-i',src,'-vn','-ar',rate,'-ac',1,'-f','s16le','pipe:1')
             require(rate*.5*2<len(raw)<=rate*75*2,'旁白时长异常')
             require(max(map(abs,array.array('h',raw)))>120,'旁白为空或接近静音')
+            if locked:
+                a,b=board['cuts'][i:i+2]
+                cues=[c for c in board['cues'] if a<=c[0]<c[1]<=b]
+                window=cues[-1][1]-cues[0][0]+.016
+                ratio=len(raw)/(rate*2*window)
+                require(.55<=ratio<=1.85,f'第 {i+1} 幕配音长度不适合原节奏，请缩短或重录')
+                raw=ff('-i',src,'-vn','-af',f'atempo={ratio},apad,atrim=duration={window}',
+                       '-ar',rate,'-ac',1,'-f','s16le','pipe:1')
             chunks.append(raw)
-        board=segment(board,[len(c)/(rate*2) for c in chunks])
+        if not locked:
+            board=segment(board,[len(c)/(rate*2) for c in chunks],phrasing=voice_only)
         end=board['cuts'][-1]
         silence=bytearray(round(rate*end)*2)
         for i,c in enumerate(chunks):
-            pos=round(rate*(board['cuts'][i]+.35))*2
+            start=next(c[0] for c in board['cues'] if c[0]>=board['cuts'][i])
+            pos=round(rate*start)*2
             silence[pos:pos+len(c)]=c
         dry=work/'narration.wav'
         with wave.open(str(dry),'wb') as w:
@@ -79,7 +89,12 @@ def audio(args,board,work):
         fx=('[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,apad[v];'
             '[1:a]volume=0.115,afade=t=in:d=0.65,afade=t=out:st='+str(end-1.15)+':d=1.1[m];'
             '[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.88:latency=1,aresample=48000,asetpts=N/SR/TB,apad,atrim=end_sample='+str(round(end*rate))+'[out]')
-        ff('-i',dry,'-stream_loop','-1','-i',args.music,'-filter_complex',fx,
+        inputs=['-i',dry]
+        if args.music:
+            inputs+=['-stream_loop','-1','-i',args.music]
+        else:
+            fx='[0:a]loudnorm=I=-16:TP=-2:LRA=8,aresample=48000,asetpts=N/SR/TB,apad,atrim=end_sample='+str(round(end*rate))+'[out]'
+        ff(*inputs,'-filter_complex',fx,
            '-map','[out]','-t',end,'-ar',rate,'-ac',2,'-c:a','pcm_s16le',mix)
     duration=sound_length(mix)
     require(duration<361,'音频太长')
@@ -148,9 +163,13 @@ def render(project,mix,board,work,exe,workers):
     path=shutil.which(exe)
     require(path,'请指定已安装的 HyperFrames 可执行文件')
     raw=work/'silent.mp4'
-    final=work/'story.mp4'
     run([path,'render',project,'--output',raw,'--fps','30','--workers',workers,
          '--quality','standard','--crf','15','--quiet','--no-browser-gpu'],1800,work/'render.log')
+    return finish(raw,mix,board,work)
+
+
+def finish(raw,mix,board,work):
+    final=work/'story.mp4'
     ff('-i',raw,'-i',mix,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac',
        '-b:a','192k','-movflags','+faststart','-map_metadata','-1',final)
     streams=probe(final)['streams']
@@ -170,3 +189,45 @@ def srt(cues):
         minutes,r=divmod(round(t*1000),60000)
         return f'{minutes//60:02}:{minutes%60:02}:{r//1000:02},{r%1000:03}'
     return ''.join(f'{i+1}\n{stamp(a)} --> {stamp(b)}\n{line}\n\n' for i,(a,b,line,_) in enumerate(cues))
+
+def stream_canvas(project,mix,board,work):
+    """Render each requested instant once. No GPU, network or huge frame folder."""
+    import base64
+    from playwright.sync_api import sync_playwright
+    raw=work/'silent.mp4'
+    count=round(board['cuts'][-1]*30)
+    seen=[set() for _ in range(4)]
+    with sync_playwright() as driver, (work/'render.log').open('wb') as log:
+        browser=driver.chromium.launch(headless=True)
+        try:
+            page=browser.new_page(viewport={'width':1080,'height':1920})
+            page.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
+            page.goto((project/'index.html').as_uri())
+            page.evaluate('window.readyArt')
+            command=['ffmpeg','-hide_banner','-n','-loglevel','error','-f','image2pipe',
+                     '-framerate','30','-vcodec','png','-i','pipe:0','-an','-c:v','libx264',
+                     '-threads','4','-preset','veryfast','-crf','15','-pix_fmt','yuv420p',str(raw)]
+            proc=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=log,stderr=log)
+            try:
+                for i in range(count):
+                    stamp=i/30
+                    encoded=page.evaluate("""t=>{window.__timelines.story.seek(t)
+                         return document.querySelector("canvas").toDataURL("image/png").split(",")[1]}""",stamp)
+                    frame=base64.b64decode(encoded,validate=True)
+                    slot=next(j for j in range(4) if stamp<board['cuts'][j+1])
+                    seen[slot].add(hashlib.sha256(frame).digest())
+                    proc.stdin.write(frame)
+                proc.stdin.close()
+                require(proc.wait(timeout=180)==0,'视频编码失败，请检查 render.log')
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                proc.stdin.close()
+        finally:
+            browser.close()
+    unique=list(map(len,seen))
+    require(min(unique)>=3,'发现静止分镜，检查动作时间轴')
+    info=finish(raw,mix,board,work)
+    require(info['frames']==count,'输出帧数异常')
+    return dict(info,unique_frames_by_scene=unique)

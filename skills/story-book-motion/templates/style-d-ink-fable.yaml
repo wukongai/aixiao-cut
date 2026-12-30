@@ -1,0 +1,74 @@
+{
+  "id": "story-ink-fable",
+  "skill": "story-book-motion",
+  "category": "story-book",
+  "style_code": "D",
+  "display_name": "春水 · 水墨寓言代码动画",
+  "rhythm": "四幕随旁白对齐，幕内动作独立调速",
+  "canvas": {
+    "ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "ink": "#183b43",
+    "accent": "#bd3a23",
+    "shade": "#f3ebdb"
+  },
+  "typography": {
+    "font": "900 70px \"Songti SC\",serif",
+    "baseline": 1416
+  },
+  "audio": {
+    "mode": "voice-bgm",
+    "music_gain": 0.115
+  },
+  "paper": "xuan",
+  "default_mode": "style",
+  "keep": [
+    "宣纸纤维",
+    "墨色浓淡与干湿",
+    "远近层次与留白",
+    "克制的点色"
+  ],
+  "fixed": {
+    "time": [
+      0,
+      4.75,
+      9.03,
+      15.57,
+      22
+    ],
+    "beats": [
+      "提笔落墨",
+      "墨渍晕开",
+      "点墨成形、冰面化开",
+      "翻签落印"
+    ],
+    "key": "motif",
+    "default": "fish",
+    "variants": {
+      "fish": {
+        "before": "初雪",
+        "after": "春水",
+        "seal": "展"
+      },
+      "boat": {
+        "before": "冬河",
+        "after": "归舟",
+        "seal": "印"
+      },
+      "lotus": {
+        "before": "寒冬",
+        "after": "花开",
+        "seal": "印"
+      }
+    }
+  }
+}

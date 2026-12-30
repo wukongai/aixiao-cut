@@ -85,6 +85,36 @@ def test_cli():
         assert occupied.returncode and not (root/'qa-manifest.json').exists() and len(list(root.iterdir()))==4
         assert (root/'01.png').read_text()=='1'
 
+
+def test_voice_track_end():
+    """The PCM count must match every frame boundary after loudness resampling."""
+    import shutil
+    import wave
+    import struct
+    from types import SimpleNamespace
+    from story_render import audio
+    if not (shutil.which('ffmpeg') and shutil.which('ffprobe')):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        clips=root/'clips'
+        clips.mkdir()
+        args=SimpleNamespace(mix=None,music=None,speech=clips,tts=None)
+        # 30 fps gives 1600 samples per frame. Sweep each phase of the 100 ms audio buffer.
+        for extra in (0,1,2):
+            out=root/str(extra)
+            out.mkdir()
+            for i in range(1,5):
+                count=48000+(extra*1600 if i==4 else 0)
+                with wave.open(str(clips/f'{i:02}.wav'),'wb') as w:
+                    w.setparams((1,2,48000,0,'NONE',''))
+                    test_pulse=struct.pack('<h',3600)*48+struct.pack('<h',-3600)*48
+                    w.writeframes((test_pulse*(count//96+1))[:count*2])
+            timed,sound=audio(args,{'lines':['一','二','三','四']},out,voice_only=True)
+            with wave.open(str(sound),'rb') as w:
+                assert w.getnframes()==round(timed['cuts'][-1]*w.getframerate())
+
+
 if __name__=='__main__':
-    test_style();test_timing();test_files();test_cli()
-    print(json.dumps({'passed':True,'cases':['templates','local-edits','safe-area','timing','docx','duplicate','escaping']}))
+    test_style();test_timing();test_files();test_cli();test_voice_track_end()
+    print(json.dumps({'passed':True,'cases':['templates','local-edits','safe-area','timing','docx','duplicate','escaping','audio-clock']}))

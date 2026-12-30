@@ -1,14 +1,23 @@
 schema_version: "1.0"
 name: story-book-motion
-version: "1.0.0"
+version: "1.2.1"
 profile: team
 kind: workflow
 role: stage-skill
 stage_number: 3
 inputs:
   - {name: story, type: path, description: 四段文字或含四幕时间轴的 JSON，也可为四段 DOCX}
-  - {name: pictures, type: path, description: 01 至 04 四幅插画}
-  - {name: style, type: string, default: A, description: A 水彩 / B 水墨 / C 黑白漫画}
+  - {name: pictures, type: path, description: A 至 C 需要 01 至 04 四幅插画，D 与 E 原创可选四幅独立背景}
+  - {name: style, type: string, default: A, description: A 水彩 / B 水墨 / C 黑白漫画 / D 春水 / E 一个句号}
+  - {name: mode, type: string, description: style 按画风创新 / character 固定女孩 / fixed 旧版分镜}
+  - {name: design, type: path, description: 宿主编写的四幕图层与关键帧，可放进故事 JSON 内}
+  - {name: motion, type: object, description: 固定样板故事 JSON 内的水墨主物与题签或漫画符号和结局}
+  - {name: emphasis, type: list, description: 故事 JSON 内的可选提色词}
+  - {name: direction, type: string, description: D 和 E 的点缀色、宣纸和按幕快慢指令}
+  - {name: preset, type: path, description: D 和 E 使用的无素材参数文件}
+  - {name: save_preset, type: string, description: 个人风格名称}
+  - {name: out, type: path, description: 新工程路径}
+  - {name: render, type: boolean, default: false, description: 预览后按明确出片指令执行}
   - {name: speech, type: path, description: 四段旁白录音}
   - {name: music, type: path, description: 获得授权的配乐}
   - {name: mix, type: path, description: 仅与已核对的时间轴和字幕一起使用}
@@ -24,11 +33,16 @@ outputs:
   - {name: project, path: "<out>/project/index.html"}
   - {name: video, path: "<out>/story.mp4"}
   - {name: timed_captions, path: "<out>/subtitles.srt"}
+  - {name: animation, path: "<out>/animation.json", description: D 或 E 的四幕样式}
+  - {name: personal_style, path: "<out>/presets/<name>.json", description: 明确保存时输出}
+  - {name: illustrations, path: "<out>/illustrations", description: 原创方式下的四幅无字幕画面}
   - {name: receipt, path: "<out>/qa-manifest.json"}
 stops:
   - 缺素材或配音、缺字体、字幕不符、越界、依赖不可用或目标已存在
-  - 分镜未获确认
+  - 分镜未创作、主角缺失、字幕遮住关键动作或去字幕检测画面静止
+  - 分镜未获确认或动画情节与选定模板不符
 forbidden:
+  - 将新稿的内容、画面或情节分支写入 Skill 或个人预设
   - 自动上传、未经授权计费、静默覆盖、无声冒充成片
   - 在课程发布前跳过人工验收和真实跨端复测
 approvals:
@@ -43,26 +57,37 @@ templates:
   - templates/style-a-warm-watercolor.yaml
   - templates/style-b-river-ink.yaml
   - templates/style-c-graphic-mono.yaml
+  - templates/style-d-ink-fable.yaml
+  - templates/style-e-psych-comic.yaml
+  - templates/golden/animation.html
+  - templates/golden/character.js
+  - templates/golden/composition.js
+  - templates/golden/water.js
+  - templates/golden/dot.js
   - templates/golden/story.html
 scripts:
   - {path: scripts/run_story.py, purpose: 预览、渲染与版本保存}
+  - {path: scripts/creative.py, purpose: 复用方式、图层数据、素材及无字幕动态校验}
+  - {path: scripts/animation.py, purpose: D 和 E 的动作参数、预设、另存、换音与恢复}
   - {path: scripts/story_data.py, purpose: 素材、运镜、时间轴与局部改动}
   - {path: scripts/story_render.py, purpose: 配音、混音、字体及安全区检查、合成与验收}
 tests:
   - {path: tests/self-test.json, purpose: 隔离自测入口}
+  - {path: tests/test_creative.py, purpose: 原创换稿、角色一致、显式固定分镜和旧预设回归}
+  - {path: tests/test_advanced.py, purpose: 换稿、局部保真、预设隔离与恢复}
   - {path: tests/test_story.py, purpose: 样式、异常、换稿、文件与边界回归}
 evaluation:
   type_checks:
     cross_stage_io: 对照四幕序号、音频实测时长、字幕全文和最终视频
     partial_failure: 缺图及不合格音画均返回非零退出码，缺通过记录时不交付
-    aggregation: 汇总四图校验值、逐句边界、字体和双流时长
+    aggregation: 汇总四图校验值或动画逐幕帧数、逐句边界、字体和双流时长
   case_portfolio:
     success: [四幕绘本出片, 保留原始素材, 定时字幕]
     failure: [音画错位, 字幕越界, 图片缺失]
     high_risk: [原件保护, 文案作为数据处理, 付费外发需另行授权]
   baseline: 主讲人确认的原始工程及同稿素材
   success: 四幕与九段示范字幕时序正确，实片和声音均可解码
-  holdout: 新文案和自带四图，不复用样片时间轴或语音
+  holdout: 新稿自带四图或新稿驱动两套动画，双端实际生成成片
   failure: 音频或字体不可用时阻断交付
   high_risk: 拒绝覆盖、禁止自动计费和外发
   negative_transfer: 纯文字卡、操作录屏和真人剪辑不触发

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,20 @@ ROUTE_RULES = [
             "风格 A｜浅米白学院微课风 (ppt-course-academy)",
             "风格 B｜白板手绘科普风 (ppt-course-whiteboard)",
             "风格 C｜热点新闻图文快讯风 (ppt-course-news-flash)",
+        ],
+    },
+    {
+        "skill": "story-book-motion",
+        "stage": "第 03 关",
+        "label": "四幕插画绘本与按故事创作的代码动画",
+        "keywords": ["story-book-motion", "插画绘本", "绘本动效", "绘本故事", "绘本动画", "四幕绘本",
+                     "水墨画风", "水墨动画", "水墨动效", "水墨寓言", "水墨风", "水墨短片",
+                     "黑白漫画", "心理漫画", "剪贴漫画", "剪贴画风", "春水风格", "春水模板", "一个句号的女孩",
+                     "第03关", "第三关", "一个句号风格", "一个句号模板", "动效代码", "代码动画"],
+        "styles": [
+            "A / B / C · 四幅原创插画或自带图",
+            "D · 只保留水墨画风，按稿重画场景",
+            "E · 沿用漫画女孩，按稿设计动作和情节",
         ],
     },
     {
@@ -69,22 +84,39 @@ def route_intent(intent: str) -> dict[str, Any]:
                 "redirect": "请确认是否回到视频剪辑制作，或将此需求交由对应专责产线处理。",
             }
 
-    best = None
-    best_score = 0
-    for rule in ROUTE_RULES:
-        score = sum(1 for kw in rule["keywords"] if kw in lowered)
-        if score > best_score:
-            best_score = score
-            best = rule
+    explicit = [r for r in ROUTE_RULES if r["skill"] in lowered]
+    if len(explicit) > 1:
+        return {"status": "needs_input", "matched_skill": None, "reason": "请确认先调用哪一个子 Skill。",
+                "available_skills": [r["skill"] for r in explicit]}
+    normal = re.sub(r"第\s*0?3\s*关", "第03关", lowered.replace("《", "").replace("》", ""))
+    best = explicit[0] if explicit else None
+    if best is None and any(word in normal for word in ("审片", "审核视频", "蒸馏", "视觉硬门槛")):
+        best = next(r for r in ROUTE_RULES if r["skill"] == "video-case-auditor")
+    if best is None:
+        best_score = 0
+        for rule in ROUTE_RULES:
+            score = sum(1 for kw in rule["keywords"] if kw in normal)
+            if score > best_score:
+                best_score = score
+                best = rule
 
+    if best and best["skill"] == "story-book-motion" and any(x in lowered for x in ("操作录屏", "实操录屏", "真人剪辑")):
+        best = None
     if best is None:
         return {
             "status": "unmatched",
             "matched_skill": None,
-            "reason": "未命中当前已上线的关卡形态（当前已上线：第 01 关 text-motion-card、第 02 关 ppt-motion-course）。",
+            "reason": "未匹配到可制作的视频形态。请按可用清单选择。",
             "available_skills": [
                 {"skill": r["skill"], "stage": r["stage"], "label": r["label"]} for r in ROUTE_RULES
             ],
+        }
+
+    if best["skill"] == "story-book-motion":
+        return {
+            "status": "matched", "stage": best["stage"], "matched_skill": best["skill"],
+            "label": best["label"], "styles": best["styles"],
+            "next_step": "读取同级 story-book-motion/SKILL.md，直接传递完整需求。明确要求沿用原分镜才选 fixed。新稿先设计独立画面并预览，按子 Skill 的授权与验收流程导出。",
         }
 
     return {

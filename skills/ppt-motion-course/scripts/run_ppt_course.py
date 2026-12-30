@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""第 02 关 ppt-motion-course 确定性执行脚本。
-
-核心能力：
-1. 优先扫描 assets/ 图片与录音（支持 --slide-image 定点指定页图、--voice 指定自有录音）；
-2. 缺图自动生成统一风格课件卡片 / 白板手绘 SVG / 热点图文卡，并输出补图提示词清单；
-3. 风格 A/B 自动走免费中文配音探测链（用户录音 → edge-tts → macOS say），按 ffprobe 真实时长对齐切页与字幕；
-4. 默认 dry-run 仅输出分镜大纲与补图清单，显式传入 --render 后才执行真实 MP4 渲染与 3 眼验收。
-"""
+"""第 02 关 · 横版讲解、竖版微课与原版快讯。默认只生成大纲和预览。"""
 
 from __future__ import annotations
 
@@ -59,6 +52,9 @@ def _standalone_template_self_check() -> dict[str, Any]:
             if not m or float(m.group(1)) < floor:
                 errors.append(f"{name} 安全区 {key} 不达标")
         checked.append(name)
+    for name in ("lesson.html", "lesson.js", "lesson.css", "icons.js", "portrait.js"):
+        if not (TEMPLATES_DIR / "golden" / name).is_file():
+            errors.append(f"缺少讲解模板文件 {name}")
     return {
         "mode": "self-check",
         "passed": len(errors) == 0,
@@ -292,7 +288,7 @@ def _align_voiceover_and_timeline(
     }
 
 
-def run_pipeline(
+def _classic_pipeline(
     *,
     raw_text: str,
     style: str,
@@ -446,6 +442,31 @@ def run_pipeline(
     }
 
 
+def run_pipeline(*, raw_text="", style=None, out_dir, assets_dir=None, voice_file=None,
+                 slide_images=None, title="", render=False, scale=None, fps=None,
+                 aspect=None, storyboard=None, srt=None, avatar=None, from_project=None,
+                 edits=None, reset=False, classic=False, tts="local"):
+    _require_engine()
+    template = load_local_template(style or "A")
+    if classic or template["style_code"] == "C":
+        if aspect not in (None, "9:16") or any((storyboard, srt, avatar, from_project, edits, reset)):
+            raise ValueError("原版和快讯模式只接受竖屏文案、素材及原有参数")
+        if not raw_text.strip():
+            raise ValueError("该模式需要文案")
+        return _classic_pipeline(raw_text=raw_text, style=style or "A", out_dir=out_dir,
+                                 assets_dir=assets_dir, voice_file=voice_file, slide_images=slide_images,
+                                 title=title, render=render, scale=scale or 1., fps=fps)
+    scripts = str(SKILL_DIR / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from course_project import run
+    return run(raw_text=raw_text, style=style, out_dir=out_dir, assets_dir=assets_dir,
+               voice_file=voice_file, overrides=_parse_slide_overrides(slide_images), title=title,
+               render=render, scale=scale, fps=fps, aspect=aspect, storyboard=storyboard,
+               srt=srt, avatar=avatar, from_project=from_project, edits=edits, reset=reset, tts=tts,
+               concat=_concat_wav_with_silence, get_template=load_local_template)
+
+
 def main(argv: list[str] | None = None) -> int:
     if not (argv if argv is not None else sys.argv[1:]) and not sys.stdin.isatty():
         raw_in = sys.stdin.read().strip()
@@ -460,7 +481,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0 if res["passed"] else 1
 
     parser = argparse.ArgumentParser(description="第 02 关 ppt-motion-course：PPT 与图文动效渲染脚本")
-    parser.add_argument("--style", default="A", help="风格代码或名称：A(浅米白微课) / B(白板手绘) / C(热点新闻)")
+    parser.add_argument("--style", help="风格代码或名称：A(浅米白微课) / B(白板手绘) / C(热点新闻)")
     parser.add_argument("--text", default="", help="直接传入干货文案")
     parser.add_argument("--text-file", type=Path, help="从文件读取干货文案")
     parser.add_argument("--assets-dir", type=Path, help="用户素材目录（优先读取图片与录音）")
@@ -469,30 +490,35 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", default="", help="可选视频标题")
     parser.add_argument("--out", type=Path, required=True, help="输出目录（例如 ./demo-b）")
     parser.add_argument("--render", action="store_true", help="确认分镜后执行真实声画对齐渲染（默认仅 dry-run）")
-    parser.add_argument("--scale", type=float, default=1.0, help="画布缩放比例（1.0=1080x1920，0.5=540x960 快渲）")
+    parser.add_argument("--scale", type=float, help="画布缩放比例（默认 1.0，0.5 用于快速预览）")
     parser.add_argument("--fps", type=int, help="覆盖帧率")
     parser.add_argument("--json", action="store_true", help="输出 JSON 结果")
+    parser.add_argument("--aspect", choices=["16:9", "9:16"], help="课程默认横屏，手机短视频选 9:16")
+    parser.add_argument("--storyboard", type=Path, help="逐页分镜 JSON")
+    parser.add_argument("--avatar", type=Path, help="可选的本地进度条头像")
+    parser.add_argument("--srt", type=Path, help="与录音配套的 SRT 时间轴")
+    parser.add_argument("--tts", choices=["local", "edge"], default="local", help="普通配音，edge 需同意联网")
+    parser.add_argument("--from-project", type=Path, help="沿用已生成的工程目录")
+    parser.add_argument("--edit", dest="edits", action="append", help="例如 只把第二页下划线改成蓝色，可重复")
+    parser.add_argument("--reset", action="store_true", help="清除修改，保留原工程")
+    parser.add_argument("--classic", action="store_true", help="使用保留的 9:16 旧版渲染器")
     args = parser.parse_args(argv)
 
-    raw_text = args.text
-    if args.text_file:
-        raw_text = args.text_file.read_text(encoding="utf-8")
-    if not raw_text.strip():
-        print("错误: 干货文案不能为空，请通过 --text 或 --text-file 传入。", file=sys.stderr)
+    opts = vars(args).copy()
+    opts.pop("json")
+    for old, new in (("text", "raw_text"), ("voice", "voice_file"), ("out", "out_dir"), ("slide_image", "slide_images")):
+        opts[new] = opts.pop(old)
+    path = opts.pop("text_file")
+    try:
+        if path:
+            opts["raw_text"] = path.read_text(encoding="utf-8-sig")
+        result = run_pipeline(**opts)
+    except (ValueError, TypeError, KeyError, OSError, RuntimeError, subprocess.CalledProcessError) as exc:
+        if args.json:
+            print(json.dumps({"passed": False, "errors": [str(exc)]}, ensure_ascii=False))
+        else:
+            print(f"错误 · {exc}", file=sys.stderr)
         return 2
-
-    result = run_pipeline(
-        raw_text=raw_text,
-        style=args.style,
-        out_dir=args.out,
-        assets_dir=args.assets_dir,
-        voice_file=args.voice,
-        slide_images=args.slide_image,
-        title=args.title,
-        render=args.render,
-        scale=args.scale,
-        fps=args.fps,
-    )
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:

@@ -24,8 +24,8 @@ ROUTE_RULES = [
     {
         "skill": "ppt-motion-course",
         "stage": "第 02 关",
-        "label": "PPT 与图文动效视频（配音 + 补图）",
-        "keywords": ["ppt", "课件", "图文", "微课", "白板", "手绘", "科普", "热点新闻", "补图", "ppt-motion"],
+        "label": "PPT 课程讲解（默认横版，可选竖版）与图文动效",
+        "keywords": ["ppt", "开营介绍", "开营三问", "开营导言", "课程讲解", "课程介绍", "课件", "图文", "微课", "白板", "手绘", "科普", "热点新闻", "补图", "ppt-motion"],
         "styles": [
             "风格 A｜浅米白学院微课风 (ppt-course-academy)",
             "风格 B｜白板手绘科普风 (ppt-course-whiteboard)",

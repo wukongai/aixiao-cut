@@ -11,6 +11,13 @@ aliases:
   - 浅米白
   - 风格A
   - academy
+lecture:
+  default_aspect: "16:9"
+  landscape: [1920, 1080]
+  portrait: [1080, 1920]
+  fps: 30
+  template: golden/lesson.html
+# 原版 --classic 的专用竖屏画布
 canvas:
   ratio: "9:16"
   width: 1080

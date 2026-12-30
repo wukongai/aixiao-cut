@@ -1,0 +1,54 @@
+{
+  "title": "3 步把课件变活",
+  "chapter": "课件设计",
+  "cues": [
+    "为什么你做的 PPT\n别人划两秒就走了？",
+    "因为静态画面没有视线引导",
+    "记住 3 步把课件变活",
+    "第一，每页只留 1 个核心重点",
+    "把多余字删掉",
+    "第二，讲到哪一块",
+    "镜头就平滑推近高亮哪一块",
+    "第三，配音和字幕同步对齐",
+    "观众听着看着都不累"
+  ],
+  "pages": [
+    {
+      "kind": "illustration",
+      "cue": 1,
+      "art": 0,
+      "title": "两秒就划走？"
+    },
+    {
+      "kind": "illustration",
+      "cue": 2,
+      "art": 1,
+      "title": "视线没有落点"
+    },
+    {
+      "kind": "illustration",
+      "cue": 3,
+      "art": 2,
+      "title": "让课件动起来"
+    },
+    {
+      "kind": "illustration",
+      "cue": 4,
+      "art": 3,
+      "title": "一页一个重点"
+    },
+    {
+      "kind": "illustration",
+      "cue": 6,
+      "art": 4,
+      "title": "镜头跟着讲解"
+    },
+    {
+      "kind": "illustration",
+      "cue": 8,
+      "art": 5,
+      "title": "声音对上字幕"
+    }
+  ],
+  "aspect": "9:16"
+}

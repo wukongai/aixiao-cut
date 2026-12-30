@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: ppt-motion-course
-version: "0.1.0"
+version: "0.2.0"
 profile: team
 role: stage-skill
 stage_number: 2
@@ -8,8 +8,46 @@ stage_number: 2
 inputs:
   - name: text
     type: string
-    required: true
-    description: 80-200 字干货课件或热点快讯文案（支持 --text 或 --text-file）
+    required: false
+    description: 文案、分镜、字幕、已有工程至少提供一项
+  - name: storyboard
+    type: path
+    required: false
+    description: 含 cues 和 pages 的逐页分镜
+  - name: aspect
+    type: string
+    required: false
+    default: "16:9"
+    description: A/B 讲解默认横屏，可用 9:16 竖屏。原版与 C 默认竖屏
+  - name: srt
+    type: path
+    required: false
+    description: 随录音导入的字幕时间轴
+  - name: avatar
+    type: path
+    required: false
+    description: 进度条自定义头像
+  - name: from_project
+    type: path
+    required: false
+    description: 已渲染的项目目录
+  - name: edit
+    type: list[string]
+    required: false
+    description: 每次指定一处变化，原始样板保留
+  - name: reset
+    type: boolean
+    required: false
+    description: 清除局部修改
+  - name: tts
+    type: string
+    required: false
+    default: local
+    description: 普通话配音，联网 edge 需用户许可
+  - name: classic
+    type: boolean
+    required: false
+    description: 采用原 9:16 引擎
   - name: style
     type: enum[A, B, C]
     required: false
@@ -29,6 +67,9 @@ inputs:
     description: 可选指定页图片覆盖，格式为 页码=路径（如 2=./slide2.png）
 
 outputs:
+  - name: project
+    path: "<out>/project.json"
+    description: A/B 讲解保留原始分镜、局部改动及每页摘要
   - name: outline_md
     path: "<out>/OUTLINE.md"
     description: 供确认的分镜大纲与每页素材来源清单
@@ -40,13 +81,13 @@ outputs:
     description: 与真实配音时长对齐的同步中文字幕
   - name: final_mp4
     path: "<out>/renders/<template_id>.mp4"
-    description: 通过声画对齐与安全区校验的 9:16 课件动效成片（仅 --render 产出）
+    description: 通过声画对齐与安全区校验的横版或竖版课件动效成片（仅 --render 产出）
   - name: qa_manifest
     path: "<out>/qa/qa-manifest.json"
     description: 声画对齐、主图不裁切、字体与安全区自动验收清单
 
 stops:
-  - 文案为空时停止并向用户索要干货要点
+  - 没有文案、字幕、分镜或已有工程时索要课程内容
   - 产出分镜大纲后停在确认点，用户确认后再执行 --render
   - 有声风格（A/B）缺少任何配音引擎与用户录音时阻断渲染，不冒充有声成片
   - 安全区、字体或主图裁切检查不通过时阻断渲染
@@ -65,13 +106,16 @@ templates:
   - templates/style-a-academy-course.yaml
   - templates/style-b-whiteboard-sketch.yaml
   - templates/style-c-news-flash.yaml
+  - templates/golden/lesson.html
 
 scripts:
   - path: scripts/run_ppt_course.py
-    purpose: 优先读取 assets 图片与录音、缺图自动补卡、声画时长对齐与 9:16 渲染
+    purpose: 优先读取 assets 图片与录音、缺图自动补卡、讲解时间轴、横竖屏渲染与局部改稿
 
 tests:
   - path: tests/self-test.json
     purpose: 隔离环境自测 3 套课件模板、contain 防裁切与安全区底线
   - path: tests/test_ppt_motion_course.py
     purpose: 完整回归测试（含 assets 优先读取、缺图补卡、真实声画时长对齐与渲染烟测）
+  - path: tests/test_lecture.py
+    purpose: 讲解默认横版、原竖版、音轨复用、改色还原及失败分支

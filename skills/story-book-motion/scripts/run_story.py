@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Produce one immutable four-scene project. Preview is side-effect free."""
+from __future__ import annotations
+import argparse
+import copy
+import json
+import os
+import sys
+from pathlib import Path
+sys.dont_write_bytecode=True
+from story_data import EXT, numbered, story, require, scene, visual_plan, edit, load,save,validate_looks
+from story_render import audio,make_project,check_art,render,srt,digest
+
+
+def parse():
+    p=argparse.ArgumentParser(description=__doc__)
+    source=p.add_mutually_exclusive_group(required=True)
+    source.add_argument('--story',type=Path)
+    source.add_argument('--from-project',type=Path)
+    p.add_argument('--style',choices=['A','B','C'])
+    p.add_argument('--pictures',type=Path)
+    p.add_argument('--replace',action='append',default=[],metavar='N=FILE')
+    p.add_argument('--edit',action='append',default=[],metavar='[N.]KEY=VALUE')
+    p.add_argument('--reset',action='store_true')
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--mix',type=Path)
+    mode.add_argument('--speech',type=Path)
+    mode.add_argument('--tts',metavar='LOCAL_VOICE')
+    p.add_argument('--music',type=Path)
+    p.add_argument('--out',type=Path)
+    p.add_argument('--hyperframes',default='hyperframes')
+    p.add_argument('--workers',default=2,choices=range(1,7),type=int)
+    p.add_argument('--render',action='store_true')
+    return p.parse_args()
+
+
+def previous(root):
+    root=root.resolve()
+    require((root/'qa-manifest.json').is_file(),'只能从已完成的工程续改')
+    data=story(root/'story.json')
+    looks=load(root/'looks.json')
+    validate_looks(looks)
+    audio=root/'sound.wav'
+    images=numbered(root/'project',EXT)
+    require(all(images),'原工程不完整')
+    return data,looks,images,audio
+
+
+def main(args):
+    if args.from_project:
+        require(not (args.music or args.tts or args.mix or args.speech),'续改保留声音，换稿请新建工程')
+        base=args.from_project.resolve()
+        saved=load(base/'qa-manifest.json')
+        require(saved.get('passed') is True,'上次未通过技术检查')
+        initial=base/'original' if (base/'original').is_dir() else base
+        data,looks,images,args.mix=previous(initial if args.reset else base)
+        if args.style: looks=[scene(args.style,i) for i in range(4)]
+        if args.reset: require(not (args.replace or args.edit or args.style or args.pictures),'恢复样板请单独执行')
+    else:
+        require(not args.reset,'恢复需要提供 --from-project')
+        data=story(args.story)
+        looks=[scene(args.style or 'A',i) for i in range(4)]
+        images=[None]*4
+    if args.pictures: images=numbered(args.pictures,EXT)
+    for v in args.replace:
+        key,sep,name=v.partition('=')
+        f=Path(name)
+        require(sep and key in ['1','2','3','4'] and f.is_file() and f.suffix.lower() in EXT,'使用 --replace 3=新插画.png')
+        images[int(key)-1]=f
+    looks=edit(looks,args.edit)
+    plan=visual_plan(data,looks,images)
+    if not args.render:
+        print(json.dumps(plan,ensure_ascii=False,indent=2))
+        return
+    require(not plan['missing_images'],'缺图清单 '+str(plan['missing_images']))
+    require(args.out,'渲染需要独立的 --out 目录')
+    work=args.out.resolve()
+    if args.from_project: require(base not in work.parents,'请在旧工程以外另存')
+    work.mkdir(parents=True,exist_ok=False)
+    if args.from_project:
+        # Save the initial, trusted media under fixed file names. No user-defined paths in a manifest.
+        import shutil
+        snap=work/'original'
+        (snap/'project').mkdir(parents=True)
+        for p in numbered(initial/'project',EXT):
+            shutil.copyfile(p,snap/'project'/p.name)
+        for name in ('story.json','sound.wav','looks.json','qa-manifest.json'):
+            shutil.copyfile(initial/name,snap/name)
+    save(work/'board.json',plan)
+    project=work/'project'
+    project.mkdir()
+    board,mix=audio(args,data,work)
+    save(work/'story.json',board)
+    save(work/'looks.json',looks)
+    (work/'subtitles.srt').write_text(srt(board['cues']),encoding='utf-8')
+    shots=make_project(board,looks,images,project)
+    qa=check_art(project)
+    save(work/'bounds.json',qa)
+    v=render(project,mix,board,work,args.hyperframes,args.workers)
+    save(work/'qa-manifest.json',dict(qa,video=v,passed=True,pictures=[digest(x) for x in shots],
+                                    sound=digest(mix),style=[t['style_code'] for t in looks]))
+    print(json.dumps({'out':str(work),'safe':qa['safe_margins'],'fonts':qa['fonts'],'video':v},ensure_ascii=False))
+
+
+if __name__=='__main__':
+    try:
+        if len(sys.argv)==1 and not sys.stdin.isatty():
+            request=json.loads(sys.stdin.read(1024) or '{}')
+            require(request=={'self_test':True},'请指定 --story 或 --from-project')
+            for style in 'ABC':
+                validate_looks([scene(style,i) for i in range(4)])
+            print(json.dumps({'passed':True,'templates_checked':3}))
+        else: main(parse())
+    except Exception as ex:
+        print('未交付成片 · '+str(ex),file=sys.stderr)
+        sys.exit(1)

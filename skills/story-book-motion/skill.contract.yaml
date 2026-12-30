@@ -1,0 +1,69 @@
+schema_version: "1.0"
+name: story-book-motion
+version: "1.0.0"
+profile: team
+kind: workflow
+role: stage-skill
+stage_number: 3
+inputs:
+  - {name: story, type: path, description: 四段文字或含四幕时间轴的 JSON，也可为四段 DOCX}
+  - {name: pictures, type: path, description: 01 至 04 四幅插画}
+  - {name: style, type: string, default: A, description: A 水彩 / B 水墨 / C 黑白漫画}
+  - {name: speech, type: path, description: 四段旁白录音}
+  - {name: music, type: path, description: 获得授权的配乐}
+  - {name: mix, type: path, description: 仅与已核对的时间轴和字幕一起使用}
+  - {name: tts, type: string, description: 本机可用的中文音色}
+  - {name: from_project, type: path, description: 续改来源}
+  - {name: edit, type: list, description: 全片或指定幕改动}
+  - {name: replace, type: list, description: 单幕图片替换}
+  - {name: reset, type: boolean, description: 从原样板另存}
+outputs:
+  - {name: preview, path: stdout, description: 只读分镜和缺图清单}
+  - {name: outline, path: "<out>/board.json"}
+  - {name: story, path: "<out>/story.json"}
+  - {name: project, path: "<out>/project/index.html"}
+  - {name: video, path: "<out>/story.mp4"}
+  - {name: timed_captions, path: "<out>/subtitles.srt"}
+  - {name: receipt, path: "<out>/qa-manifest.json"}
+stops:
+  - 缺素材或配音、缺字体、字幕不符、越界、依赖不可用或目标已存在
+  - 分镜未获确认
+forbidden:
+  - 自动上传、未经授权计费、静默覆盖、无声冒充成片
+  - 在课程发布前跳过人工验收和真实跨端复测
+approvals:
+  - {action: render_mp4, mode: dry_run_first, required: true}
+state:
+  - 预览默认只读
+  - 渲染写独立工程与素材，续改保留原始版本
+delegates:
+  - 宿主已授权的图像生成能力或用户图片
+  - 本地音频文件或用户选择的本地语音
+templates:
+  - templates/style-a-warm-watercolor.yaml
+  - templates/style-b-river-ink.yaml
+  - templates/style-c-graphic-mono.yaml
+  - templates/golden/story.html
+scripts:
+  - {path: scripts/run_story.py, purpose: 预览、渲染与版本保存}
+  - {path: scripts/story_data.py, purpose: 素材、运镜、时间轴与局部改动}
+  - {path: scripts/story_render.py, purpose: 配音、混音、字体及安全区检查、合成与验收}
+tests:
+  - {path: tests/self-test.json, purpose: 隔离自测入口}
+  - {path: tests/test_story.py, purpose: 样式、异常、换稿、文件与边界回归}
+evaluation:
+  type_checks:
+    cross_stage_io: 对照四幕序号、音频实测时长、字幕全文和最终视频
+    partial_failure: 缺图及不合格音画均返回非零退出码，缺通过记录时不交付
+    aggregation: 汇总四图校验值、逐句边界、字体和双流时长
+  case_portfolio:
+    success: [四幕绘本出片, 保留原始素材, 定时字幕]
+    failure: [音画错位, 字幕越界, 图片缺失]
+    high_risk: [原件保护, 文案作为数据处理, 付费外发需另行授权]
+  baseline: 主讲人确认的原始工程及同稿素材
+  success: 四幕与九段示范字幕时序正确，实片和声音均可解码
+  holdout: 新文案和自带四图，不复用样片时间轴或语音
+  failure: 音频或字体不可用时阻断交付
+  high_risk: 拒绝覆盖、禁止自动计费和外发
+  negative_transfer: 纯文字卡、操作录屏和真人剪辑不触发
+  review: 原始样片和实片逐帧检查，分别记录主讲人验收和双端实际结果

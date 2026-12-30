@@ -1,0 +1,74 @@
+{
+  "id": "story-graphic-mono",
+  "skill": "story-book-motion",
+  "category": "story-book",
+  "style_code": "C",
+  "display_name": "黑白极简心理漫画",
+  "rhythm": "跟随四句旁白和停顿",
+  "canvas": {
+    "ratio": "9:16",
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "ink": "#fff2db",
+    "accent": "#ff7958",
+    "shade": "#110d0c"
+  },
+  "typography": {
+    "font": "600 62px \"PingFang SC\", sans-serif",
+    "spacing": 3,
+    "baseline": 1391
+  },
+  "audio": {
+    "mode": "voice-bgm",
+    "music_gain": 0.11
+  },
+  "art": "高反差黑白网点、留白和排线，一条细朱红色线随角色情绪松紧变化，克制构图。",
+  "shots": [
+    [
+      1.02,
+      1.137,
+      0.48,
+      0.49,
+      0.66,
+      0.34
+    ],
+    [
+      1.09,
+      1.15,
+      0.01,
+      0.98,
+      0.4,
+      0.38
+    ],
+    [
+      1.098,
+      1.033,
+      0.9,
+      0.13,
+      0.7,
+      0.4
+    ],
+    [
+      1.15,
+      1.007,
+      0.54,
+      0.5,
+      0.43,
+      0.5
+    ]
+  ],
+  "transition": [
+    0.39,
+    0.34,
+    0.38
+  ],
+  "particles": 0
+}

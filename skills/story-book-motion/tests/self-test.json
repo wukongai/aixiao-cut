@@ -37,6 +37,15 @@
         "passed",
         "cases"
       ]
+    },
+    {
+      "id": "story-voice",
+      "script": "tests/test_voice.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ]
     }
   ]
 }

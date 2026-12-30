@@ -5,6 +5,7 @@ import json
 import re
 import shutil
 import creative
+import performance
 from pathlib import Path
 from story_data import ROOT,load,save,require,story,timeline
 from story_render import audio,check_art,digest,stream_canvas,srt
@@ -51,7 +52,7 @@ def validate(spec):
 
 def defaults(code):
     tpl=template(code)
-    return validate(dict(schema=SCHEMA,style=code,voice='Tingting',
+    return validate(dict(schema=SCHEMA,style=code,voice='auto',
                          mode=tpl['default_mode'],cast=creative.CAST if tpl['default_mode']=='character' else None,
                          scenes=[dict(accent=tpl['palette']['accent'],speed=1,size=0,paper=tpl['paper'])
                                  for _ in range(4)]))
@@ -160,6 +161,7 @@ def read_version(root):
     require(receipt.get('passed') is True and receipt.get('engine')=='canvas','来源动画未通过验收')
     for name in ('sound.wav','story.json','animation.json'):
         require(receipt['inputs'][name]==digest(root/name),'源工程已变化，请从完整版本另存')
+    performance.verify_project(root)
     data=story(root/'story.json')
     timeline(data,data['cuts'][-1])
     if receipt.get('plates'):
@@ -171,6 +173,7 @@ def read_version(root):
 def save_original(root,work):
     snap=work/'original'
     snap.mkdir()
+    performance.snapshot(root,snap)
     if load(root/'qa-manifest.json').get('plates'):
         creative.copy_pictures(creative.illustration_files(root/'plates'),snap/'plates')
     for name in ('qa-manifest.json','sound.wav','story.json','animation.json','music.wav'):
@@ -189,11 +192,11 @@ def produce(args):
     require(not args.replace,'单图替换使用 A/B/C，原创动画可使用 --pictures 四幅新背景')
     require(not args.preset or not args.from_project,'个人风格搭配新故事使用')
     require(not args.save_preset or re.fullmatch(NAME,args.save_preset),'预设名限 1 到 32 个文字、数字、横线或下划线')
-    replacing=bool(args.tts or args.speech)
+    replacing=bool(args.tts or args.speech or args.voice_plan or args.auto_voice)
     legacy=False
     pics=[]
     if args.from_project:
-        require(not (args.music or args.mix),'续改保留原音乐，换旁白请用 --speech 或 --tts')
+        require(not (args.music or args.mix),'续改保留原音乐，换旁白请用 --speech、--voice-plan、--auto-voice 或 --tts')
         require(not args.reset or not (args.style or args.mode or args.design or args.pictures or args.edit or args.direction or replacing),'恢复样板请单独执行')
         base=args.from_project.resolve()
         initial=base/'original' if (base/'original').is_dir() else base
@@ -225,9 +228,15 @@ def produce(args):
         data=story(args.story)
         spec=validate(load(args.preset)) if args.preset else defaults(args.style)
         require(not args.style or args.style==spec['style'],'预设和风格冲突')
-        if not (args.speech or args.mix or args.tts): args.tts=spec['voice']
+        # Legacy presets stored a system voice even if the author never chose it.
+        # Re-assess every new story unless the caller pins the narrator.
+        spec['voice']='auto'
         premixed=bool(args.mix)
     if args.tts: spec['voice']=args.tts
+    elif replacing: spec['voice']='auto'
+    validate(spec)
+    voice=performance.selection(args,data['lines'])
+    if args.from_project and not replacing: performance.inherit(voice,data['lines'],src)
     code=spec['style']
     mode=creative.prepare(spec,args,data,legacy)
     if args.pictures:pics=creative.illustration_files(args.pictures)
@@ -244,7 +253,7 @@ def produce(args):
         beats=[item['shot'] for item in art['design']['frames']] if ready else []
     plan=dict(engine='canvas',style=code,mode=mode,policy=creative.policy(template(code),mode),ready=ready,beats=beats,motion=art,
               lines=data['lines'],looks=spec,missing_images=[],preset=args.save_preset,
-              narration='mix' if args.mix else 'clips' if args.speech else args.tts)
+              voice=voice,narration=args.tts if args.tts else voice['source'])
     if args.mix:
         require(not args.music and all(k in data for k in ('cuts','cues')),'整轨混音需匹配时间轴，不能叠加第二条配乐')
         timeline(data,data['cuts'][-1])
@@ -256,12 +265,14 @@ def produce(args):
     work=args.out.resolve()
     if args.from_project:
         require(base!=work and base not in work.parents,'请在旧工程以外另存')
+    performance.require_source(voice,args.voice_model)
     work.mkdir(parents=True,exist_ok=False)
     if args.from_project: save_original(initial,work)
     if pics:
         creative.copy_pictures(pics,work/'plates')
         pics=creative.illustration_files(work/'plates')
         art['plates']=[p.name for p in pics]
+    performance.prepare(args,plan,data['lines'],work)
     save(work/'board.json',plan)
     project=work/'project'
     project.mkdir()
@@ -290,6 +301,6 @@ def produce(args):
     assets={n:digest(work/n) for n in ('story.json','sound.wav','animation.json')}
     music=digest(work/'music.wav') if (work/'music.wav').is_file() else None
     save(work/'qa-manifest.json',dict(qa,engine='canvas',video=video,passed=True,inputs=assets,
-                                     sound=digest(mix),style=[code]*4,music=music,premixed=premixed,
+                                     sound=digest(mix),voice_plan=performance.plan_hash(work),style=[code]*4,music=music,premixed=premixed,
                                      mode=mode,cast=spec['cast'],plates=[digest(p) for p in pics],illustrations=art_hashes))
     print(json.dumps(dict(out=str(work),safe=qa['safe_margins'],fonts=qa['fonts'],video=video),ensure_ascii=False))

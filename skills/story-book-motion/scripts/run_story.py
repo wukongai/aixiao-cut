@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 sys.dont_write_bytecode=True
 from story_data import EXT, numbered, story, require, scene, visual_plan, edit, load,save,validate_looks
+import performance
 from story_render import audio,make_project,check_art,render,srt,digest
 
 
@@ -30,18 +31,24 @@ def parse():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--mix',type=Path)
     mode.add_argument('--speech',type=Path)
-    mode.add_argument('--tts',metavar='LOCAL_VOICE')
+    mode.add_argument('--tts',metavar='LOCAL_VOICE',help='明确要求系统试音时使用')
+    p.add_argument('--voice-model',type=Path,help='已有 Qwen3-TTS CustomVoice 模型目录')
+    p.add_argument('--voice-plan',type=Path,help='宿主根据原稿编排的四句配音方案')
+    mode.add_argument('--auto-voice',action='store_true',help='使用已配置的本地 Ollama 和 Qwen3-TTS 自动配音')
     p.add_argument('--music',type=Path)
     p.add_argument('--out',type=Path)
     p.add_argument('--hyperframes',default='hyperframes')
     p.add_argument('--workers',default=2,choices=range(1,7),type=int)
-    p.add_argument('--render',action='store_true')
+    output=p.add_mutually_exclusive_group()
+    output.add_argument('--render',action='store_true')
+    output.add_argument('--voice-only',action='store_true',help='仅合成四段旁白供试听，不需要插画')
     return p.parse_args()
 
 
 def previous(root):
     root=root.resolve()
     require((root/'qa-manifest.json').is_file(),'只能从已完成的工程续改')
+    performance.verify_project(root)
     data=story(root/'story.json')
     looks=load(root/'looks.json')
     validate_looks(looks)
@@ -53,10 +60,23 @@ def previous(root):
 
 def main(args):
     from animation import route, produce
+    require(not args.voice_model or ((args.voice_plan or args.auto_voice) and not args.speech),'模型路径只用于本机合成')
+    require(not (args.voice_plan and (args.mix or args.tts or args.auto_voice)),'配音方案只能单独使用或配合四段授权旁白')
+    if args.voice_only:
+        require(args.story and args.out and (args.voice_plan or args.auto_voice),'配音试听需要 --story、--out 和 --voice-plan 或 --auto-voice')
+        require(not any([args.speech,args.music,args.reset,args.from_project,args.edit,args.replace,args.direction,args.save_preset]),'配音试听只处理新稿四句')
+        lines=story(args.story)['lines']
+        choice=performance.selection(args,lines)
+        performance.require_source(choice,args.voice_model)
+        path=args.out.resolve()
+        require(not path.exists(),'请用新目录保留旧配音')
+        plan=performance.perform(choice,lines,path,args.voice_model)
+        print(json.dumps(dict(out=str(path),voice=plan,clips=4),ensure_ascii=False))
+        return
     if route(args):
         return produce(args)
     if args.from_project:
-        require(not (args.music or args.tts or args.mix or args.speech),'续改保留声音，换稿请新建工程')
+        require(not (args.music or args.tts or args.mix or args.speech or args.voice_plan or args.auto_voice),'续改保留声音，换稿请新建工程')
         base=args.from_project.resolve()
         saved=load(base/'qa-manifest.json')
         require(saved.get('passed') is True,'上次未通过技术检查')
@@ -77,6 +97,8 @@ def main(args):
         images[int(key)-1]=f
     looks=edit(looks,args.edit)
     plan=visual_plan(data,looks,images)
+    plan['voice']=performance.selection(args,data['lines'])
+    if args.from_project: performance.inherit(plan['voice'],data['lines'],args.mix.parent)
     if not args.render:
         print(json.dumps(plan,ensure_ascii=False,indent=2))
         return
@@ -84,6 +106,8 @@ def main(args):
     require(args.out,'渲染需要独立的 --out 目录')
     work=args.out.resolve()
     if args.from_project: require(base not in work.parents,'请在旧工程以外另存')
+    performance.require_source(plan['voice'],args.voice_model)
+    require(args.mix or (args.music and args.music.is_file()),'四图绘本需要授权音乐 --music 或已对齐混音')
     work.mkdir(parents=True,exist_ok=False)
     if args.from_project:
         # Save the initial, trusted media under fixed file names. No user-defined paths in a manifest.
@@ -92,8 +116,10 @@ def main(args):
         (snap/'project').mkdir(parents=True)
         for p in numbered(initial/'project',EXT):
             shutil.copyfile(p,snap/'project'/p.name)
+        performance.snapshot(initial,snap)
         for name in ('story.json','sound.wav','looks.json','qa-manifest.json'):
             shutil.copyfile(initial/name,snap/name)
+    performance.prepare(args,plan,data['lines'],work)
     save(work/'board.json',plan)
     project=work/'project'
     project.mkdir()
@@ -106,7 +132,7 @@ def main(args):
     save(work/'bounds.json',qa)
     v=render(project,mix,board,work,args.hyperframes,args.workers)
     save(work/'qa-manifest.json',dict(qa,video=v,passed=True,pictures=[digest(x) for x in shots],
-                                    sound=digest(mix),style=[t['style_code'] for t in looks]))
+                                    sound=digest(mix),voice_plan=performance.plan_hash(work),style=[t['style_code'] for t in looks]))
     print(json.dumps({'out':str(work),'safe':qa['safe_margins'],'fonts':qa['fonts'],'video':v},ensure_ascii=False))
 
 

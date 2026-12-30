@@ -156,10 +156,10 @@ def split_line(line):
     return parts
 
 
-def segment(data,durations,pad=.35,tail=1.05,*,phrasing=False):
+def segment(data,durations,pad=.35,tail=1.05,*,phrasing=False,pauses=None):
     cuts=[0.];cues=[]
     for i,(line,length) in enumerate(zip(data['lines'],durations)):
-        start=cuts[-1]+pad
+        start=cuts[-1]+(pauses[i-1]/2 if pauses and i else pad)
         parts=split_line(line)
         if phrasing:
             # Preserve punctuation in short lines. Keep complete phrases for longer narration.
@@ -176,6 +176,8 @@ def segment(data,durations,pad=.35,tail=1.05,*,phrasing=False):
             s+=len(phrase)
             b=start+length*s/count
             cues.append([round(a,4),round(b-.016,4),phrase,''])
-        cuts.append(round(start+length+(tail if i==3 else pad),5))
+        rest=(tail if i==3 else pad)
+        if pauses: rest=pauses[i]+.32 if i==3 else pauses[i]/2
+        cuts.append(round(start+length+rest,5))
     cuts[-1]=math.ceil(cuts[-1]*30)/30
     return dict(data,cuts=cuts,cues=cues)

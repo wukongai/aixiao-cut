@@ -42,6 +42,13 @@ def ff(*args):
     return run(['ffmpeg','-nostdin','-n','-v','error',*args])
 
 
+def decode_voice(src,rate=48000):
+    raw=ff('-i',src,'-vn','-ar',rate,'-ac',1,'-f','s16le','pipe:1')
+    require(rate*.5*2<len(raw)<=rate*75*2,'旁白时长异常')
+    require(max(map(abs,array.array('h',raw)))>120,'旁白为空或接近静音')
+    return raw
+
+
 def audio(args,board,work,*,locked=False,voice_only=False):
     """A complete, timed mix is reused losslessly. Fresh stories use four voice clips."""
     mix=work/'sound.wav'
@@ -57,26 +64,27 @@ def audio(args,board,work,*,locked=False,voice_only=False):
         if args.speech: require(all(clips),'缺少独立旁白 01 到 04')
         else: require(args.tts and shutil.which('say'),'需要本地 say 或提供 --speech 四条录音')
         rate=48000
+        performance=getattr(args,'performance',None)
         chunks=[]
         for i,line in enumerate(board['lines']):
             if clips: src=clips[i]
             else:
                 src=work/f'voice-{i+1}.aiff'
                 run(['say','-v',args.tts,'-r','205','-o',src,'--',line])
-            raw=ff('-i',src,'-vn','-ar',rate,'-ac',1,'-f','s16le','pipe:1')
-            require(rate*.5*2<len(raw)<=rate*75*2,'旁白时长异常')
-            require(max(map(abs,array.array('h',raw)))>120,'旁白为空或接近静音')
+            raw=decode_voice(src,rate)
             if locked:
                 a,b=board['cuts'][i:i+2]
                 cues=[c for c in board['cues'] if a<=c[0]<c[1]<=b]
                 window=cues[-1][1]-cues[0][0]+.016
                 ratio=len(raw)/(rate*2*window)
-                require(.55<=ratio<=1.85,f'第 {i+1} 幕配音长度不适合原节奏，请缩短或重录')
+                require((.82<=ratio<=1.2 if performance else .55<=ratio<=1.85),f'第 {i+1} 幕配音长度不适合原节奏，请缩短或重录')
                 raw=ff('-i',src,'-vn','-af',f'atempo={ratio},apad,atrim=duration={window}',
                        '-ar',rate,'-ac',1,'-f','s16le','pipe:1')
             chunks.append(raw)
         if not locked:
-            board=segment(board,[len(c)/(rate*2) for c in chunks],phrasing=voice_only)
+            from performance import PAUSES
+            pauses=[PAUSES[s['pause']] for s in performance['scenes']] if performance else None
+            board=segment(board,[len(c)/(rate*2) for c in chunks],phrasing=voice_only,pauses=pauses)
         end=board['cuts'][-1]
         silence=bytearray(round(rate*end)*2)
         for i,c in enumerate(chunks):

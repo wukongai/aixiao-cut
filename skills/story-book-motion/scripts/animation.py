@@ -10,7 +10,8 @@ from pathlib import Path
 from story_data import ROOT,load,save,require,story,timeline
 from story_render import audio,check_art,digest,stream_canvas,srt
 
-from story_request import resolve
+from story_request import resolve,catalog
+from story_routing import selection,ANIMATED
 from story_data import ILLUSTRATION_PRESET
 DRAW={'D':'water','E':'dot'}
 NAME=r'[\w-]{1,32}'
@@ -145,8 +146,10 @@ def write_project(board,spec,art,project):
 
 
 def route(args):
+    specs=catalog()
     if args.style:
         args.style=resolve(args.style)
+    requested=specs[args.style or 'A']['scene_type']==ANIMATED
     require(not (args.preset and args.from_project),'个人风格搭配新故事使用')
     require(not args.save_preset or re.fullmatch(NAME,args.save_preset),'预设名限 1 到 32 个文字、数字、横线或下划线')
     if args.preset:
@@ -155,8 +158,8 @@ def route(args):
         if not advanced:require(not args.style,'已选个人插画风格，无需再指定模板')
     elif args.from_project:
         advanced=(args.from_project/'animation.json').is_file()
-        if args.style: require((args.style in DRAW)==advanced,'跨插画与动画请用 --story 另建工程')
-    else: advanced=args.style in DRAW
+        if args.style: require(requested==advanced,'跨插画与动画请用 --story 另建工程')
+    else: advanced=requested
     if not advanced:
         require(not (args.mode or args.design),'分层动作与角色模式仅用于代码动画')
     return advanced
@@ -254,7 +257,7 @@ def produce(args,data):
         art=creative.direct(data,spec,pics)
         ready=art['ready']
         beats=[item['shot'] for item in art['design']['frames']] if ready else []
-    plan=dict(engine='canvas',style=code,style_name=template(code)['display_name'],mode=mode,policy=creative.policy(template(code),mode),ready=ready,beats=beats,motion=art,
+    plan=dict(style=code,**selection(code,catalog()),mode=mode,policy=creative.policy(template(code),mode),ready=ready,beats=beats,motion=art,
               lines=data['lines'],looks=spec,missing_images=[],preset=args.save_preset,
               voice=voice,narration=args.tts if args.tts else voice['source'])
     if args.mix:
@@ -303,7 +306,7 @@ def produce(args,data):
         save(folder/(args.save_preset+'.json'),spec)
     assets={n:digest(work/n) for n in ('story.json','sound.wav','animation.json')}
     music=digest(work/'music.wav') if (work/'music.wav').is_file() else None
-    save(work/'qa-manifest.json',dict(qa,engine='canvas',video=video,passed=True,inputs=assets,
+    save(work/'qa-manifest.json',dict(qa,engine='canvas',scene_type=plan['scene_type'],video=video,passed=True,inputs=assets,
                                      sound=digest(mix),voice_plan=performance.plan_hash(work),style=[code]*4,music=music,premixed=premixed,
                                      mode=mode,cast=spec['cast'],plates=[digest(p) for p in pics],illustrations=art_hashes))
     print(json.dumps(dict(out=str(work),safe=qa['safe_margins'],fonts=qa['fonts'],video=video),ensure_ascii=False))

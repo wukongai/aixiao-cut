@@ -4,6 +4,10 @@
   "category": "story-book",
   "style_code": "A",
   "display_name": "治愈水彩绘本",
+  "scene_type": "static_camera",
+  "scene_default": true,
+  "family": "watercolor",
+  "aliases": ["水彩绘本", "治愈水彩", "水彩"],
   "rhythm": "跟随四句旁白和停顿",
   "canvas": {
     "ratio": "9:16",

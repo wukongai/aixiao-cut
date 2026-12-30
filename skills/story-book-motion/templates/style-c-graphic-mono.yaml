@@ -4,6 +4,9 @@
   "category": "story-book",
   "style_code": "C",
   "display_name": "黑白极简心理漫画",
+  "scene_type": "static_camera",
+  "family": "comic",
+  "aliases": ["黑白漫画", "黑白心理漫画", "心理漫画", "剪贴漫画"],
   "rhythm": "跟随四句旁白和停顿",
   "canvas": {
     "ratio": "9:16",

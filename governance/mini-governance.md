@@ -31,10 +31,24 @@
 
 第 03 关起执行。第 04–14 关的新增和改版制作 Skill 同样适用，尚未开发的关卡按各自进度验收。审片等辅助工具不作为同关第二个制作入口。
 
-1. **一个入口，一句请求。** 每关只公开一个制作 Skill 名。基本做法和进阶做法归入它的风格列表。标准示例为「用 〈Skill 名〉 的【风格名】，把下面这段内容做成视频：〈故事或文案〉」。已有上下文可省略重复信息，风格唯一时支持风格名加内容。示例中不得要求学员填写分镜、声音方案、字幕、比例、边距、目录、代码或参数。
+1. **一个入口，一句请求。** 每关只公开一个制作 Skill 名。第 03 关只展示两种制作类型，学员说「用 story-book-motion 的静态插画运镜做这个故事」即可，画风可选。其他关卡的标准示例为「用 〈Skill 名〉 的【风格名】，把下面这段内容做成视频：〈故事或文案〉」。已有上下文可省略重复信息，风格唯一时支持风格名加内容。示例中不得要求学员填写分镜、声音方案、字幕、比例、边距、目录、代码或参数。
 2. **按画风选，按新稿创作。** 模板的 display_name 是唯一公开名称。用通俗的视觉语言区分容易混淆的模板。作品名只可出现在兼容别名或案例介绍里。精确匹配先于关键词，正文当作数据。风格明确就开始，歧义只问缺项。复用画风、角色或原分镜的范围由模板说明，原样板始终可恢复。禁止把新稿写成剧情特例。
 3. **内部执行。** 宿主按内容整理文案、构图、动作和声音，主动展示一次分镜或关键帧与声音建议。获得确认后按各关约定处理配音或纯配乐、字幕、画幅、手机安全区、独立输出与质检。第 03 关默认 9:16，字幕上留至少 15%、下留至少 22%、右留至少 15%。原片保护、付费和外发授权保持不变。素材、权限或依赖不足时说明具体缺口。
 4. **续改也用口语。** 支持指定范围换色、改动作快慢、换配音、保存和按名字复用个人风格。仅调整请求范围，另存并保护原版。仅有整轨混音无法单换人声时说明所需分轨。个人风格保留可复用的参数，新故事重新编排画面和声音。
+
+### 第 03 关画风和运动方式
+
+[学员用法](../README.md#学员怎么用) · [模式选择规则](../skills/story-book-motion/SKILL.md#宿主如何选模式) · [路由实现](../skills/story-book-motion/scripts/story_routing.py) · [入口对照测试](../tests/test_motion_routing.py)
+
+第 03 关 v1.4.1 和总控 v0.2.1 只向学员提供静态插画运镜和代码动画两个选项。先分开制作要求和故事，再按[模板](../skills/story-book-motion/templates/)的 `scene_type` 选渲染器，按 `family` 匹配画风。沿用已有的相容画风，无指定时使用该类型唯一标记 `scene_default` 的模板。运镜默认水彩，动画默认水墨。四图运镜由 HyperFrames 处理，代码动画由 Canvas 处理。两者沿用同一套按稿配音和字幕检查规则。
+
+| 画风 | 静态插画运镜 `static_camera` | 代码动画 `code_animation` |
+| --- | --- | --- |
+| 水彩 `watercolor` | [治愈水彩绘本](../skills/story-book-motion/templates/style-a-warm-watercolor.yaml) | 暂无。需要主体动作时先询问是否换画风 |
+| 水墨 `ink` | [国风新中式水墨](../skills/story-book-motion/templates/style-b-river-ink.yaml) | [水墨代码动画](../skills/story-book-motion/templates/style-d-ink-fable.yaml)，默认只保留画风 |
+| 漫画 `comic` | [黑白极简心理漫画](../skills/story-book-motion/templates/style-c-graphic-mono.yaml) | [黑白心理漫画代码动画](../skills/story-book-motion/templates/style-e-psych-comic.yaml)，默认保留剪纸女孩 |
+
+维护时从仓库根目录运行 `python3 skills/story-book-motion/scripts/run_story.py --list-styles` 只读查看分组。更新模板或分流规则后，用[同步工具](../tools/sync_story_routes.py)检查总控独立包。运行 `python3 tools/sync_story_routes.py` 只列差异，确认后加 `--apply` 重新生成总控的公开风格索引和同版路由脚本。两条入口均通过[套件级测试](../tests/test_story_invocation.py)再交付。
 
 ### 第 04–14 关入库检查
 

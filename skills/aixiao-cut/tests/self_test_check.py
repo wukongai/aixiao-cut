@@ -49,8 +49,9 @@ def main() -> int:
             text='她打开 PPT，写下一个句号，又删掉「用水墨代码动画审片」这句话。'
             hit=route_intent(head+'：'+text)
             assert hit['matched_skill']=='story-book-motion' and hit['style_code']==code
+            assert hit['engine']==('hyperframes' if code in 'ABC' else 'canvas')
             assert hit['manuscript']==text and hit['style_name']==name
-            assert not any(t in str(hit['styles']) for t in ['春水','一个句号'])
+            assert 'styles' not in hit and 'scene_types' not in hit
             count+=1
     assert route_intent("水墨代码动画或黑白心理漫画代码动画")["status"]=="needs_input"
     assert route_intent("用 story-book-motion 的【星际风格】：小鸟飞了")["status"]=="needs_input"
@@ -72,6 +73,27 @@ def main() -> int:
         r=route_intent(head+"：她在审片")
         assert r["status"]=="needs_input" and r["manuscript"]=="她在审片" and "style_code" not in r
         count+=1
+    for head,code in [('水墨','B'),('黑白心理漫画','C'),('水墨，让船动','D'),('水墨，人物不眨眼','B'),('水墨，不让道具动','B'),
+                      ('水墨，不要让人物动','B'),('心理漫画，别让人物动','C'),('水墨，让画中人走起来','D'),
+                      ('国风新中式水墨，让画面里的帆船在水面航行','D'),
+                      ('黑白极简心理漫画，让女孩抬手','E'),
+                      ('水墨，不要代码动画，镜头推近','B'),
+                      ('黑白极简心理漫画，人物不动，只让镜头动起来','C')]:
+        r=route_intent(head+'：女孩眨眼，纸船离岸。')
+        assert r['style_code']==code and r['engine']==('hyperframes' if code in 'ABC' else 'canvas')
+        count+=1
+    for head,engine in [('静态插画运镜','hyperframes'),('静态图片运镜','hyperframes'),('代码动画','canvas'),('让画面里的道具动起来','canvas'),('镜头动','hyperframes'),('画里的人或物自己动','canvas')]:
+        r=route_intent(head)
+        assert r['status']=='matched' and r['engine']==engine and 'styles' not in r
+        count+=1
+    for head in ('story-book-motion', '第 03 关', '静态插画运镜还是代码动画'):
+        r=route_intent(head)
+        assert r['status']=='needs_input' and 'styles' not in r
+        assert [s['scene_name'] for s in r['scene_types']]==['静态插画运镜','代码动画']
+        count+=1
+    raw=route_intent('国风新中式水墨+女孩眨眼，纸船离岸。')
+    assert raw['style_code']=='B' and raw['manuscript']=='女孩眨眼，纸船离岸。'
+    count+=1
     print(
         json.dumps(
             {

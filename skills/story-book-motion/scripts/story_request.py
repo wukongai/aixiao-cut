@@ -2,6 +2,7 @@
 from __future__ import annotations
 import re
 from story_data import ROOT, load, require, story, norm
+from story_routing import choose, separate, selection, SCENES
 
 
 def catalog():
@@ -10,6 +11,8 @@ def catalog():
         spec=load(path)
         code=spec['style_code']
         require(code not in styles,'风格编号重复')
+        require(spec['scene_type'] in SCENES and spec['family'],'模板缺少场景类型或画风')
+        require((spec['scene_type']=='static_camera')==('shots' in spec),'场景类型与镜头配置不符')
         styles[code]=spec
     return styles
 
@@ -26,15 +29,23 @@ def resolve(value):
     return matches[0]
 
 
+class ChoiceNeeded(ValueError):
+    def __init__(self, result):
+        super().__init__(result['reason'])
+        self.result=result
+
+
 def parse_request(text):
-    """Accept a complete classroom sentence or just a style and the new manuscript."""
-    parts=re.split(r'[：:\n+＋]',text.strip(),maxsplit=1)
-    head=clean(parts[0])
-    head=re.sub(r'^(?:请)?(?:帮我)?(?:用|使用|调用|按)?(?:story-book-motion的?)?', '', head)
-    head=re.sub(r'[,，]?(?:把|将)?(?:下面|以下)?(?:这段|这篇|这个)?(?:内容|故事|文案|稿子|文字|原文)?(?:做成|制成|生成)(?:视频|短片|动画)$','',head)
-    head=re.sub(r'[,，]?(?:做|做成|制作)(?:这个|这篇|这段)(?:故事|稿子|内容|文案)$','',head)
-    code=resolve(head)
-    return code,parts[1].strip() if len(parts)==2 else ''
+    """Interpret only the request header, before reading the story."""
+    specs=catalog()
+    header,body=separate(text,specs)
+    hit=choose(header,specs,child=True)
+    if hit.get('status')=='needs_input':
+        raise ChoiceNeeded(dict(hit,manuscript=body,ready=False))
+    if hit:
+        return hit['style_code'],body
+    # Keep legacy internal codes and stable template identifiers.
+    return resolve(header),body
 
 
 def read_source(args):
@@ -61,6 +72,6 @@ def read_source(args):
     if args.preset:
         code=args.spec.get('style') or args.spec['scenes'][0]['style']
         require(code in catalog(),'预设中的画风不存在')
-    return dict(ready=False,style=code,style_name=catalog()[code]['display_name'],manuscript=text,
+    return dict(ready=False,style=code,**selection(code,catalog()),manuscript=text,
                 status='adapt_manuscript' if text else 'needs_content',
                 next_action='由宿主按原意编排四幕，保持事实并给出预览，学员无需分句。' if text else '优先使用当前对话中的故事，确实没有时只问故事。')

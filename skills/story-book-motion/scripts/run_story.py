@@ -9,7 +9,8 @@ from pathlib import Path
 sys.dont_write_bytecode=True
 from story_data import EXT, numbered, story, require, scene, visual_plan, edit, load,save,validate_looks
 import performance
-from story_request import read_source, parse_request
+from story_request import read_source, parse_request, catalog, ChoiceNeeded
+from story_routing import selection, style_menu
 from story_data import illustration_preset, restore_illustration
 from story_render import audio,make_project,check_art,render,srt,digest
 
@@ -17,6 +18,7 @@ from story_render import audio,make_project,check_art,render,srt,digest
 def parse():
     p=argparse.ArgumentParser(description=__doc__)
     source=p.add_mutually_exclusive_group(required=True)
+    source.add_argument('--list-styles',action='store_true',help='按场景列出公开画风与渲染方式')
     source.add_argument('--story',type=Path)
     source.add_argument('--intent',help='风格名和故事，可直接传入完整的一句话')
     source.add_argument('--from-project',type=Path)
@@ -62,11 +64,20 @@ def previous(root):
 
 def main(args):
     from animation import route, produce, direction
+    if args.list_styles:
+        require(not (args.render or args.voice_only),'查询风格只读')
+        print(json.dumps(dict(scene_types=style_menu(catalog())),ensure_ascii=False,indent=2))
+        return
     require(not args.voice_model or ((args.voice_plan or args.auto_voice) and not args.speech),'模型路径只用于本机合成')
     require(not (args.voice_plan and (args.mix or args.tts or args.auto_voice)),'配音方案只能单独使用或配合四段授权旁白')
     if args.intent is not None:
         require(not (args.style or args.preset),'调用中已经包含风格，请勿重复指定')
-        args.style, args.intent=parse_request(args.intent)
+        try:
+            args.style, args.intent=parse_request(args.intent)
+        except ChoiceNeeded as exc:
+            if args.render or args.voice_only:raise
+            print(json.dumps(exc.result,ensure_ascii=False))
+            return
     advanced=route(args)
     data=read_source(args)
     if data is not None and 'lines' not in data:
@@ -120,7 +131,7 @@ def main(args):
     local=[e.replace('speed=','pace=') for e in direction(args.direction)] if args.direction else []
     looks=edit(looks,args.edit+local)
     plan=visual_plan(data,looks,images)
-    plan.update(style=looks[0]['style_code'],style_name=looks[0]['display_name'],lines=data['lines'])
+    plan.update(style=looks[0]['style_code'],**selection(looks[0]['style_code'],catalog()),lines=data['lines'])
     plan['voice']=performance.selection(args,data['lines'])
     if args.from_project and not replacing: performance.inherit(plan['voice'],data['lines'],src)
     plan['preset']=args.save_preset
@@ -166,7 +177,7 @@ def main(args):
         (work/'presets').mkdir()
         save(work/'presets'/(args.save_preset+'.json'),illustration_preset(looks))
     music=digest(work/'music.wav') if (work/'music.wav').is_file() else None
-    save(work/'qa-manifest.json',dict(qa,video=v,passed=True,music=music,premixed=premixed,pictures=[digest(x) for x in shots],
+    save(work/'qa-manifest.json',dict(qa,engine=plan['engine'],scene_type=plan['scene_type'],video=v,passed=True,music=music,premixed=premixed,pictures=[digest(x) for x in shots],
                                     sound=digest(mix),voice_plan=performance.plan_hash(work),style=[t['style_code'] for t in looks]))
     print(json.dumps({'out':str(work),'safe':qa['safe_margins'],'fonts':qa['fonts'],'video':v},ensure_ascii=False))
 

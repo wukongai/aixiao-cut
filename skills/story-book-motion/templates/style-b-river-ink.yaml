@@ -4,6 +4,9 @@
   "category": "story-book",
   "style_code": "B",
   "display_name": "国风新中式水墨",
+  "scene_type": "static_camera",
+  "family": "ink",
+  "aliases": ["水墨", "水墨画风", "水墨风", "新中式水墨", "国风水墨", "水墨寓言"],
   "rhythm": "跟随四句旁白和停顿",
   "canvas": {
     "ratio": "9:16",

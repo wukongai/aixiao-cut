@@ -54,7 +54,10 @@ def test_camp_interaction_standard():
         assert isinstance(stage,int) and 3<=stage<=14 and stage not in owners
         owners[stage]=name
         policy=contract['interaction']
-        assert policy['required']==['style_name','content']
+        assert policy['required']==(['scene_type','content'] if stage==3 else ['style_name','content'])
+        if stage==3:
+            assert 'style_name' in policy['optional']
+            assert list(policy['scene_types'])==['static_camera','code_animation']
         assert {'preview','audio','captions','aspect','safe_area','output_dir'} <= set(policy['automatic'])
         assert {'color','scene_speed','voice','personal_style'} <= set(policy['local_edits'])
         docs=(root/'SKILL.md').read_text(encoding='utf-8')
@@ -73,12 +76,13 @@ def test_camp_interaction_standard():
 
 def test_catalog_in_sync_and_old_names():
     actual = json.loads((ROUTER.parent/'story-styles.json').read_text(encoding='utf-8'))
-    expected = {spec.style_code: dict(display_name=spec.display_name,aliases=spec.data.get('aliases',[]))
+    expected = {spec.style_code: {k:spec.data[k] for k in ('id','display_name','family','scene_type','aliases','scene_default') if k in spec.data}
                 for spec in discover_templates() if spec.skill=='story-book-motion'}
     assert actual==expected
     for name,code in [('【水墨代码动画】模板','D'),('黑白心理漫画代码动画','E'),('《春水》','D'),('一个句号','E')]:
         assert resolve_template(name,skill='story-book-motion').style_code==code
-    for name in ['水墨','代码动画','']:
+    assert resolve_template('水墨',skill='story-book-motion').style_code=='B'
+    for name in ['代码动画','']:
         try:resolve_template(name,skill='story-book-motion')
         except ValueError:continue
         raise AssertionError(name)

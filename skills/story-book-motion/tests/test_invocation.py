@@ -31,7 +31,22 @@ def test_names():
     assert resolve('《春水》')=='D' and resolve('一个句号')=='E'
     assert resolve('黑白极简心理漫画')=='C'
     assert parse_request('黑白心理漫画代码动画：他说：用水墨代码动画。')==('E','他说：用水墨代码动画。')
-    for raw in ('水墨','水墨代码动画或黑白心理漫画代码动画','无此风格',''):
+    for token,code in [('《春水》','D'),('《一个句号》','E'),('D','D'),('【B】','B'),('story-graphic-mono','C')]:
+        assert parse_request('用 story-book-motion 的'+token+'，把下面这段内容做成视频：夏天。')==(code,'夏天。')
+    assert parse_request('用《春水》做这个故事')==('D','')
+    assert parse_request('国风新中式水墨+女孩眨眼，纸船离岸。')==('B','女孩眨眼，纸船离岸。')
+    assert parse_request('静态图片运镜+水墨：'+SHORT)==('B',SHORT)
+    assert parse_request('镜头动')==('A','')
+    assert parse_request('画里的人或物自己动')==('D','')
+    assert resolve('水墨')=='B' and resolve('心理漫画')=='C'
+    for title,expected in [
+        ('水墨','B'),('黑白心理漫画','C'),('水墨，让船动','D'),
+        ('水墨，不要让人物动','B'),('心理漫画，别让人物动','C'),('水墨，让画中人走起来','D'),('国风新中式水墨，让画面里的小船动起来','D'),
+        ('黑白极简心理漫画，女孩眨眼','E'),('水墨，人物不动，只让镜头动起来','B'),
+        ('黑白极简心理漫画，不要代码动画','C'),('水墨，镜头推近','B'),
+        ('国风新中式水墨代码动画','D'),('黑白心理漫画代码动画','E')]:
+        assert parse_request(title+'：人物要动起来。')==(expected,'人物要动起来。')
+    for raw in ('水墨代码动画或黑白心理漫画代码动画','无此风格',''):
         try:resolve(raw)
         except ValueError:continue
         raise AssertionError(raw)
@@ -40,6 +55,22 @@ def test_names():
 def test_new_story():
     with tempfile.TemporaryDirectory() as tmp:
         wd=Path(tmp)
+        groups=run(wd,'--list-styles')['scene_types']
+        assert [(s['engine'],len(s['styles'])) for s in groups]==[('hyperframes',3),('canvas',2)]
+        for name,code in zip(NAMES,'ABCDE'):
+            answer=run(wd,'--intent',name)
+            assert answer['style']==code and answer['status']=='needs_content'
+            assert answer['engine']==('canvas' if code in 'DE' else 'hyperframes')
+        question=run(wd,'--intent','story-book-motion')
+        assert 'styles' not in question and [s['scene_name'] for s in question['scene_types']]==['静态插画运镜','代码动画']
+        for phrase,engine in [('静态图片运镜','hyperframes'),('【静态插画运镜】','hyperframes'),('让人物动起来','canvas'),('代码动画','canvas')]:
+            reply=run(wd,'--intent',phrase+'：'+SHORT)
+            assert reply['engine']==engine and ''.join(reply['lines'])==SHORT
+            assert ('frames' in reply)==(engine=='hyperframes')
+            assert ('motion' in reply)==(engine=='canvas')
+            run(wd,'--intent',phrase,'--render','--out','unconfirmed',ok=False)
+        reply=run(wd,'--intent','治愈水彩绘本，让画中的道具动起来')
+        assert reply['status']=='needs_input' and reply['engine']=='canvas' and reply['styles']==NAMES[3:]
         assert run(wd,'--intent','用治愈水彩绘本做这个故事')['status']=='needs_content'
         for title,code,mode in [('水墨代码动画','D','style'),('黑白心理漫画代码动画','E','character')]:
             simple=run(wd,'--intent',title+'：她决定晚点再回消息。')

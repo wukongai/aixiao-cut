@@ -1,34 +1,66 @@
 {
   "A": {
+    "id": "story-warm-watercolor",
     "display_name": "治愈水彩绘本",
-    "aliases": []
+    "family": "watercolor",
+    "scene_type": "static_camera",
+    "aliases": [
+      "水彩绘本",
+      "治愈水彩",
+      "水彩"
+    ],
+    "scene_default": true
   },
   "B": {
+    "id": "story-river-ink",
     "display_name": "国风新中式水墨",
-    "aliases": []
+    "family": "ink",
+    "scene_type": "static_camera",
+    "aliases": [
+      "水墨",
+      "水墨画风",
+      "水墨风",
+      "新中式水墨",
+      "国风水墨",
+      "水墨寓言"
+    ]
   },
   "C": {
+    "id": "story-graphic-mono",
     "display_name": "黑白极简心理漫画",
-    "aliases": []
+    "family": "comic",
+    "scene_type": "static_camera",
+    "aliases": [
+      "黑白漫画",
+      "黑白心理漫画",
+      "心理漫画",
+      "剪贴漫画"
+    ]
   },
   "D": {
+    "id": "story-ink-fable",
     "display_name": "水墨代码动画",
+    "family": "ink",
+    "scene_type": "code_animation",
     "aliases": [
+      "国风新中式水墨代码动画",
       "春水",
-      "水墨寓言",
       "水墨寓言代码动画",
       "春水风格",
       "春水模板",
       "春水 · 水墨寓言代码动画"
-    ]
+    ],
+    "scene_default": true
   },
   "E": {
+    "id": "story-psych-comic",
     "display_name": "黑白心理漫画代码动画",
+    "family": "comic",
+    "scene_type": "code_animation",
     "aliases": [
       "一个句号",
-      "心理漫画",
-      "黑白心理漫画",
       "黑白极简心理漫画代码动画",
+      "心理漫画代码动画",
       "一个句号的女孩",
       "一个句号模板",
       "一个句号风格",

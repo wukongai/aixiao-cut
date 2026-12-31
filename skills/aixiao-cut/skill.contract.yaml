@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.6.0"
+version: "0.7.0"
 kind: orchestrator
 profile: team
 role: orchestrator
 
 inputs:
-  - {name: from_project, type: path, required: false, description: 按第 02 或 04 关已有工程确定编辑归属}
+  - {name: from_project, type: path, required: false, description: 按第 02、04 或 05 关已有工程确定编辑归属}
   - name: user_intent
     type: string
     required: true
@@ -25,6 +25,10 @@ outputs:
     description: install.sh --dry-run 预览计划或 --apply 执行结果
 
 delegates:
+  - skill: screen-demo-edit
+    when: 已录好的软件操作视频，需要剪停顿、跟随放大和字幕
+  - skill: auto-screen-demo
+    when: 给出软件和目标，请求自动操作并录制讲解
   - skill: mg-data-explainer
     when: 第 04 关先分数据可视化动态图表或原理解说科普动画，再选同类型内置或个人画风，支持修改和保存
   - skill: text-motion-card
@@ -54,6 +58,7 @@ approvals:
     required: true
 
 scripts:
+  - {path: scripts/screen_routes.py, purpose: 录屏制作按既有素材与新操作分流}
   - {path: scripts/mg_routes.py, purpose: 第 04 关按指令区分流，保留文案}
   - {path: scripts/course_routes.py, purpose: 第 02 关三种制作方式}
   - {path: scripts/story_routing.py, purpose: 区分四图镜头运动和主体独立动作，生成场景与模板选择}
@@ -66,7 +71,7 @@ templates:
 
 tests:
   - path: tests/self-test.json
-    purpose: 校验总控路由脚本对第 01/02/03/04 关及未知形态的确定性输出
+    purpose: 校验总控路由脚本对第 01/02/03/04/05 关及未知形态的确定性输出
 
 evaluation:
   score_scope: structural_readiness

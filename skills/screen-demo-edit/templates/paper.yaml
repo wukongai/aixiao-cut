@@ -1,0 +1,39 @@
+{
+  "id": "screen-demo-edit-paper",
+  "skill": "screen-demo-edit",
+  "category": "screen",
+  "style_code": "A",
+  "display_name": "极简浅白风",
+  "scene_type": "edit",
+  "family": "paper",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "ratio": "16:9",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.04,
+    "right": 0.04,
+    "bottom": 0.04
+  },
+  "palette": {
+    "base": "#e8eff7",
+    "surface": "#ffffff",
+    "ink": "#17304f",
+    "accent": "#2060dd"
+  },
+  "typography": {
+    "family": "CJK Sans",
+    "weight": "bold"
+  },
+  "audio": {
+    "mode": "preserve"
+  },
+  "rhythm": {
+    "threshold": 0.8,
+    "breath": 0.2,
+    "transition": 0.56,
+    "zoom": 1.75
+  }
+}

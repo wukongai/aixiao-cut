@@ -1,12 +1,12 @@
 ---
 name: aixiao-cut
-version: "0.6.0"
+version: "0.7.0"
 author: aixiao-cut
 display_name: 爱小智剪
 display_name_en: Aixiao Cut
 description_zh: 按制作方式分流到剪辑工作台各子 Skill。
 description_en: Route editing requests to independent video authors and preview the local installation.
-description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。当用户要一次性安装剪辑工作台、查看已注册的关卡剪辑 Skill 与风格模板、按视频形态路由到对应子 Skill（如第 01 关纯文字动效 text-motion-card、第 02 关代码微课、图片翻页或白板讲解、第 03 关 story-book-motion 的静态插画运镜或代码动画、第 04 关 MG 数据图表或原理解说 mg-data-explainer），或在工作台里批量编排多关短视频时使用。不用于修改训练营教学大纲、搜集公域博主案例、自动向外部平台发文，或修改私有视频工厂源码。
+description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。用于安装及查询剪辑工作台，路由纯文字动效、代码微课、图片翻页、白板讲解、静态插画运镜、代码动画、MG 数据图表或原理解说，及“我录好了帮我剪”“替我演示操作并录屏”和跨关编排。不用于改大纲、搜公域案例、外发或更改私有视频工厂。
 ---
 
 # aixiao-cut（爱小智剪 · AI 自动剪辑工作台总控）
@@ -58,6 +58,12 @@ description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skil
 
 第 04 关先选类型，再选该类型的画风，最后接内容。说「用 MG 做数据可视化动态图表」可选科技深黑数据风或商业浅白财经风。说「用 MG 做原理解说科普动画」可选暖金科普风或冰蓝科普风。画风可以省略。个人模板属于原制作类型。「原理解说科普风」保留为旧版兼容名。按[第 04 关路由](scripts/mg_routes.py)分流，遇到类型和画风冲突时停下核对。
 将整句、已有工程和素材交给同级 mg-data-explainer。由该入口根据新数据编排图表或按因果编排图形，安排配音、宽竖屏切换和个人风格。未安装时先提示缺口。只改一幕时沿用原工程，保留其余内容。缺少数据或出处时先核对，禁止补造数值。
+
+### 第 05 关先看有没有录屏
+
+- “我已经有录屏了，帮我剪好。”用 screen-demo-edit。沿用附件和讲解，缺文件再要原片。
+- “我要做一段操作教程，能帮我录吗？”用 auto-screen-demo。只缺目标时问学员想在哪个软件做成什么。找到入口后代拟步骤，在获准的隔离环境录制和配音。内置采集器支持公开网页，桌面实录需要宿主支持。
+- 按[录屏分流规则](scripts/screen_routes.py)判断。两种都可能时只问有没有录好的视频。修改或保存先认当前工程。已有工具名和样式名均可省略，既有课件和故事正文中的录屏字样不触发制作。录屏失败时说明卡在哪一步，保留现场，不自动发布。
 
 ## 标准工作流
 

@@ -15,7 +15,8 @@ if (kit / 'engine/course_presets.py').is_file():
     sys.path.insert(0, str(kit))
 
 from course_routes import select_course, split_course, SAVE, TYPES
-from mg_routes import route_mg, mg_alias
+from mg_routes import route_mg, mg_alias, split as split_mg, STYLES as MG_STYLES
+from screen_routes import route as route_screen, split_request as split_recording
 from story_routing import choose, separate, scene_question
 
 STORY_STYLES = json.loads(Path(__file__).with_name('story-styles.json').read_text(encoding='utf-8'))
@@ -56,7 +57,7 @@ ROUTE_RULES = [
         "skill": "video-case-auditor",
         "stage": "5-搜案例 / 第 11–12 关",
         "label": "视频视觉审核与爆款风格蒸馏（audit + profile->library-index）",
-        "keywords": ["审片", "审核视频", "视觉硬门槛", "蒸馏", "爆款风格", "视觉dna", "风格库", "auditor", "微升级"],
+        "keywords": ["审片", "审核视频", "审核素材", "视觉硬门槛", "蒸馏", "爆款风格", "视觉dna", "风格库", "auditor", "微升级"],
         "styles": [
             "模式 1｜audit 自动审片（PASS/REJECT + 4 层逐项原因）",
             "模式 2A｜高保真骨架复刻",
@@ -86,13 +87,28 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer"],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo"],
         }
 
     command, content = split_course(text)
     story_head, story_text = separate_request(text)
     is_story = bool(story_text and (choose(story_head, STORY_STYLES).get("scene_type")
                     or re.search(r"story-book-motion|第\s*(?:0?3|三)\s*关",story_head,re.I)))
+    # Inspect just the first command, even when the material mentions a different Skill.
+    mg_head,mg_body=split_mg(text,MG_STYLES)
+    narrow=min([command,story_head,mg_head if mg_body else text],key=len).strip().lower()
+    screen_name=any(n in narrow for n in ('screen-demo-edit','auto-screen-demo'))
+    named_elsewhere=any(n in narrow for n in [*(x['skill'] for x in ROUTE_RULES),*TYPES,'mg-data-explainer'])
+    recording_header,recording_content=split_recording(text)
+    recording_instruction=bool(recording_content and recording_header==narrow and not named_elsewhere)
+    if screen_name or recording_instruction:
+        if screen_name and named_elsewhere:
+            return dict(status='needs_input',matched_skill=None,reason='请确认本次使用哪个制作入口')
+        chosen=route_screen(narrow)
+        if chosen is not None:
+            if chosen['status']=='matched':
+                chosen['manuscript']=recording_content
+            return chosen
     if not is_story or 'mg-data-explainer' in story_head.lower() or mg_alias(story_head):
         mg = route_mg(text,from_project,OUT_OF_SCOPE_KEYWORDS)
         if mg is not None:
@@ -116,13 +132,22 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
                 "redirect": "请确认是否回到视频剪辑制作，或将此需求交由对应专责产线处理。",
             }
 
-    if not content and not non_course and not is_story:
-        if from_project:
+    # Selectors above separate the command from the lesson before we consider a recording.
+    audit = any(s in lowered for s in ROUTE_RULES[-1]['keywords'])
+    selected = any(r['skill'] in lowered for r in ROUTE_RULES) or any(n in lowered for n in TYPES)
+    continuing=from_project and not content and not selected and not audit and not is_story and not story_text
+    other = selected or audit or bool(course and not continuing and not ('录屏' in lowered and not content)) or bool(story_text and choose(story_head, STORY_STYLES))
+    if not other:
+        screen = route_screen(header,from_project if not manuscript else None)
+        if screen is not None:
+            return screen
+    if not content and not non_course and not is_story and not audit:
+        if continuing:
             try:
                 from engine.course_presets import read_project, author
                 owner=author(read_project(Path(from_project)))
             except (ImportError, OSError, ValueError, TypeError, AttributeError):
-                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02 或 04 关工程")
+                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02、04 或 05 关工程")
             return dict(status="matched", matched_skill=owner, scene_name=TYPES[owner], stage="第 02 关",
                         edit=text, manuscript="", next_step="沿用所选工程处理原话，不修改套件。")
         if re.search(SAVE,command) and not course:
@@ -187,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
-    parser.add_argument("--from-project",type=Path,help="第 02 或 04 关已有工程，按原类型处理后续操作")
+    parser.add_argument("--from-project",type=Path,help="第 02、04 或 05 关已有工程，按原类型处理后续操作")
     args = parser.parse_args(argv)
 
     intent = args.intent

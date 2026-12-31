@@ -52,6 +52,17 @@ bash install.sh --apply
 
 只换画风时保留制作类型和内容。保存到个人风格库后，在同一类型下点名复用。
 
+### 第 05 关先看手里有没有录屏
+
+| 现在有什么 | 可以这样说 | 工作台接手的部分 |
+| --- | --- | --- |
+| 有视频 | 我已经有一段录屏了，帮我剪好。 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) 沿用原片讲解，压缩停顿，对齐中文字幕并放大关键操作。 |
+| 只有目标 | 想教大家用这个在线编辑器做打勾清单，你帮我录个教程。 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) 根据目标准备步骤，实际操作并核对结果，再配音和加字幕。 |
+
+可以直接说“只把第二步改成蓝色，多停两秒”“用横屏”“保存成我的专属风格”。换稿后保留个人样式和对应步骤的调整，没有的步骤自动跳过。保存风格不会带走录屏、讲稿或声音。
+
+宿主在工作台的 Python 环境启用 `screen` 依赖组，检查中文字体、FFmpeg 和 ffprobe。已有视频可配套 SRT 或用本机 whisper-cli 和中文模型转写。自动录制公开网页需要隔离环境中的 Node、Playwright 与配套 Chromium。桌面软件需要另有授权的宿主实录能力。语音使用已获授权的旁白或本地中文合成。环境缺失时先说明，禁止用仿制界面代替录制。
+
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
 打开任意一个关卡目录（如 `skills/text-motion-card/`），都能直接看到工程化分层：
@@ -83,6 +94,8 @@ aixiao-cut/
 │   │   ├── templates/                 # 浅米白微课 / 白板手绘 / 热点新闻 YAML
 │   │   ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
 │   │   └── tests/                     # 本关回归测试
+│   ├── screen-demo-edit/              # 第 05 关，已有录屏精剪
+│   ├── auto-screen-demo/              # 第 05 关，自动录制操作教程
 │   ├── mg-data-explainer/             # 第 04 关，动态图表和原理解说
 │   ├── story-book-motion/             # 第 03 关，静态插画运镜或代码动画
 │   └── video-case-auditor/            # 5-搜案例审片 & 第 11/12 关：爆款风格蒸馏与个人风格库
@@ -100,7 +113,7 @@ aixiao-cut/
 
 | 关号 | Skill 名称 | 视觉形态（管线分类） | 内置强反差风格 | 声音策略 | 状态 |
 |---|---|---|---|---|---|
-| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.6.0 |
+| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.7.0 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
 | 第 02 关 | [ppt-motion-course](skills/ppt-motion-course/SKILL.md) | PPT 动效课件 | 统一按类型调用、定向改页与个人模板 | 动态 PPT 默认横版讲解 | v0.4.0 |
 | 第 02 关 | [image-flip-course](skills/image-flip-course/SKILL.md) | 图片翻页课件 | 用自己的图片翻页 | 默认竖屏上图下文，配音讲解或纯配乐快讯 | v1.1.0 |
@@ -108,7 +121,9 @@ aixiao-cut/
 | 第 03 关 | `story-book-motion` | 四幕故事 | [静态插画运镜 / 代码动画](#学员怎么用)，画风可选 | 按稿选声、逐幕安排语气与停顿 | v1.4.1 |
 | 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
 | 第 04 关 | [mg-data-explainer](skills/mg-data-explainer/SKILL.md) | 图表与原理 | 图表选深黑或浅白，原理选暖金或冰蓝 | 连贯中文讲解和字幕 | v1.1.0 |
-| 第 05–14 关 | 逐关递增 | 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
+| 第 05 关 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) | 已有录屏精剪 | 浅白、深色、横版课程 | 优先原音轨 | v1.0.0 |
+| 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.0.0 |
+| 第 06–14 关 | 逐关递增 | 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）
 

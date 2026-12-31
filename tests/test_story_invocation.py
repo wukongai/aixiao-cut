@@ -39,6 +39,7 @@ def test_public_names_end_to_end(tmp_path):
 def test_camp_interaction_standard():
     # Check every production stage as it is added, without treating support tools as stages.
     owners={}
+    recording_owners=set()
     templates=discover_templates()
     with_templates={s.skill for s in templates}
     for root in sorted(SKILLS_ROOT.iterdir()):
@@ -56,8 +57,13 @@ def test_camp_interaction_standard():
             continue
         assert name in with_templates and contract['name']==name
         stage=contract['stage_number']
-        assert isinstance(stage,int) and 3<=stage<=14 and stage not in owners
-        owners[stage]=name
+        assert isinstance(stage,int) and 3<=stage<=14
+        if stage==5:
+            assert name in {'screen-demo-edit','auto-screen-demo'} and name not in recording_owners
+            recording_owners.add(name)
+        else:
+            assert stage not in owners
+            owners[stage]=name
         policy=contract['interaction']
         assert policy['required']==['scene_type','content']
         assert 'style_name' in policy['optional']
@@ -67,6 +73,8 @@ def test_camp_interaction_standard():
             assert list(groups)==['static_camera','code_animation']
         if stage==4:
             assert list(groups)==['chart','explain']
+        if stage==5:
+            assert list(groups)==(['edit'] if name=='screen-demo-edit' else ['capture'])
         if stage>=4:
             assert policy['routing']==['scene_type','style_name','content']
             titles=[g['name'] for g in groups.values()]
@@ -102,6 +110,7 @@ def test_camp_interaction_standard():
             result=run(ROUTER,'--json','--intent',msg)
             assert (result['matched_skill'],result['style_code'],result['style_name'])==(name,tpl.style_code,title)
             assert result['manuscript']==TEXT
+    assert recording_owners=={'screen-demo-edit','auto-screen-demo'}
     assert owners[3]=='story-book-motion' and owners[4]=='mg-data-explainer'
 
 

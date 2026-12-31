@@ -1,0 +1,39 @@
+{
+  "id": "screen-demo-edit-dark",
+  "skill": "screen-demo-edit",
+  "category": "screen",
+  "style_code": "B",
+  "display_name": "科技深色风",
+  "scene_type": "edit",
+  "family": "dark",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": "9:16",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "right": 0.15,
+    "bottom": 0.22
+  },
+  "palette": {
+    "base": "#0a0d13",
+    "surface": "#233552",
+    "ink": "#ffffff",
+    "accent": "#ffda60"
+  },
+  "typography": {
+    "family": "CJK Sans",
+    "weight": "bold"
+  },
+  "audio": {
+    "mode": "preserve"
+  },
+  "rhythm": {
+    "threshold": 0.8,
+    "breath": 0.2,
+    "transition": 0.56,
+    "zoom": 1.75
+  }
+}

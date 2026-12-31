@@ -29,7 +29,9 @@ def main() -> int:
                     "用 story-book-motion 给课件中的小故事做动画"):
         new = route_intent(request)
         assert new["matched_skill"] == "story-book-motion" and "fixed" in new["next_step"]
-    assert route_intent("心理漫画制作的操作录屏")["status"] == "unmatched"
+    assert route_intent("心理漫画制作的操作录屏")["matched_skill"] == "auto-screen-demo"
+    assert route_intent("已有录屏，帮我剪好")["matched_skill"] == "screen-demo-edit"
+    assert route_intent("我要录屏")["status"] == "needs_input"
     assert route_intent("把水墨画风推布丁")["status"] == "out_of_scope"
     assert route_intent("给视频做蒸馏审片")["matched_skill"] == "video-case-auditor"
 
@@ -80,7 +82,7 @@ def main() -> int:
     assert route_intent("水墨代码动画或黑白心理漫画代码动画")["status"]=="needs_input"
     assert route_intent("用 story-book-motion 的【星际风格】：小鸟飞了")["status"]=="needs_input"
     assert route_intent("给这条水墨代码动画审片")["matched_skill"]=="video-case-auditor"
-    assert route_intent("水墨代码动画的操作录屏")["status"]=="unmatched"
+    assert route_intent("水墨代码动画的操作录屏")["matched_skill"]=="auto-screen-demo"
     assert route_intent("用《春水》模板：晚风")["style_code"]=="D"
     assert route_intent("用《一个句号》模板：晚风")["style_code"]=="E"
     assert route_intent("用 story-book-motion 的【未知心理漫画】：故事")["status"]=="needs_input"
@@ -118,6 +120,36 @@ def main() -> int:
     raw=route_intent('国风新中式水墨+女孩眨眼，纸船离岸。')
     assert raw['style_code']=='B' and raw['manuscript']=='女孩眨眼，纸船离岸。'
     count+=1
+    for s in ['我已经有录屏了，帮我剪好','我录好了，帮我剪掉停顿','帮我把这段录屏剪好','用 screen-demo-edit 的极简浅白风，把我文件夹里的录屏精剪并包装成教程视频。']:
+        assert route_intent(s)['matched_skill']=='screen-demo-edit',s
+        count+=1
+    for s in ['我希望要做录屏，你需要准备什么？','我要做一段操作教程，能帮我录吗？','帮我录屏后剪好','已有录屏，重新录一遍','没有录屏，替我从头录','用 auto-screen-demo，打开网页自动操作录屏并配音成片。']:
+        assert route_intent(s)['matched_skill']=='auto-screen-demo',s
+        count+=1
+    assert route_intent('录屏')['status']=='needs_input'
+    assert route_intent('用图片翻页课件：已有录屏，帮我剪好')['matched_skill']=='image-flip-course'
+    assert route_intent('不用再录屏，我已经录好了帮我剪')['matched_skill']=='screen-demo-edit'
+    assert route_intent('我不需要录屏，只要做代码微课：这段课')['matched_skill']=='ppt-motion-course'
+    assert route_intent('代码动画+她说帮我把这段录屏剪掉。')['manuscript']=='她说帮我把这段录屏剪掉。'
+    assert route_intent('水墨，故事里她说帮我录屏。')['matched_skill']=='story-book-motion'
+    assert route_intent('MG+数据可视化动态图表+科技深黑数据风+已有录屏帮我剪')['matched_skill']=='mg-data-explainer'
+    for s in ['帮我剪录屏，修改video-factory','帮我剪掉录屏停顿，再抓抖音']:
+        assert route_intent(s)['status']=='out_of_scope'
+    for s in ['已有录屏，只审核素材','把这段录屏做风格蒸馏']:
+        assert route_intent(s)['matched_skill']=='video-case-auditor'
+    for s in ['我有录屏，帮我剪','我有一段录屏，帮我加字幕','手上有录屏，能不能精剪','录屏已经有了']:
+        assert route_intent(s)['matched_skill']=='screen-demo-edit',s
+    assert route_intent('用 auto-screen-demo 帮我录屏演示如何在PPT课件里导出视频')['matched_skill']=='auto-screen-demo'
+    assert route_intent('用 screen-demo-edit 剪好我的白板录屏')['matched_skill']=='screen-demo-edit'
+    assert route_intent('我自己录好了，帮我剪')['matched_skill']=='screen-demo-edit'
+    for body in ['讲讲用 story-book-motion 做动画。','先审核视频，再给我看看。','推布丁']:
+        result=route_intent('帮我录屏后剪好，科技深色风：'+body)
+        assert result['matched_skill']=='auto-screen-demo' and result['manuscript']==body
+    for sep in [' : ','\r\n',' ： ']:
+        body='讲讲用 story-book-motion 做动画。'
+        result=route_intent('帮我录屏后剪好，科技深色风'+sep+body)
+        assert result['matched_skill']=='auto-screen-demo' and result['manuscript']==body
+    count+=24
     print(
         json.dumps(
             {

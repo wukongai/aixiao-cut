@@ -1,0 +1,80 @@
+schema_version: "1.0"
+name: auto-screen-demo
+version: "1.0.0"
+profile: production
+kind: workflow
+role: stage-skill
+stage_number: 5
+interaction:
+  required: [scene_type, content]
+  optional: [style_name, personal_style, narration, aspect]
+  routing: [scene_type, style_name, content]
+  infer_from: operation_goal
+  automatic: [preview, focus, timing, audio, captions, aspect, safe_area, output_dir]
+  local_edits: [color, scene_speed, voice, personal_style, framing, pause, aspect]
+  scene_types:
+    capture: {name: AI 全自动录屏, styles: [极简浅白风, 科技深色风, "16:9 横版课程风"]}
+  defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
+inputs:
+  - {name: intent, type: string, description: 学员对制作目标或修改的描述}
+  - {name: take, type: path, description: 宿主从获准演示页采集的录制轨迹}
+  - {name: plan, type: path, description: 宿主整理的镜头、讲解及操作}
+  - {name: narration, type: path, description: 已授权的替换旁白}
+  - {name: from_project, type: path, description: 修改所依据的工程}
+  - {name: out, type: path, description: 新工程目录}
+outputs:
+  - {name: preview, type: json, description: 需要补充的材料或镜头预览}
+  - {name: film, type: path, description: MP4、同步字幕、工程和校验记录}
+  - {name: preset, type: path, description: 本机版本化个人风格}
+stops:
+  - 没有授权的录制环境或无法验证操作结果
+  - 文件缺失、语音无效或字体不支持中文
+providers:
+  - name: local-render
+    description: 使用已安装的本地媒体工具
+    network_allowlist: []
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+  - name: isolated-playwright
+    description: 仅允许当次授权的公开演示页及指定静态资源域，空白会话
+    network_allowlist: [user_selected_https_origin, approved_static_assets]
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+delegates: []
+forbidden:
+  - 未授权外发、真实账号操作、付费或覆盖已有文件
+  - 用虚构镜头替代实际操作，保存个人模板时带入输入文件和讲稿
+approvals:
+  - {action: render, mode: preview_first, required: true}
+  - {action: record, mode: explicit_user_request, required: true}
+  - {action: save_style, mode: explicit_user_request, required: true}
+state:
+  project: 读取旧工程，生成独立新版本
+  presets: 本地按 Skill 和名字隔离，已有版本不覆盖
+  rollback: 从原工程恢复，新稿缺失的步骤跳过
+scripts:
+  - {path: scripts/run.py, purpose: 预检、预览、渲染、修改和保存样式}
+  - {path: scripts/trace.py, purpose: 检验真实动作和帧序列}
+  - {path: scripts/capture.cjs, purpose: 预检操作并采集真实网页轨迹}
+templates:
+  - templates/paper.yaml
+  - templates/dark.yaml
+  - templates/course.yaml
+tests:
+  - {path: tests/self-test.json, purpose: 入口、样板、边界与采集核验}
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 无法读取或核验时停止成片
+    high_risk: 禁止未经确认的外部动作和覆盖
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 保留原样板
+    holdout: 更换案例实际渲染并核对音画
+    negative_transfer: 保留另一录屏入口并隔离个人样式
+  claims: {utility: false}

@@ -5,7 +5,7 @@ import subprocess as sp
 import tempfile
 import sys
 import re
-from style import ROOT, default, ensure, write, style_only
+from style import ROOT, T, default, ensure, write, style_only
 
 SRC=ROOT/'assets'/'spatial'
 
@@ -24,11 +24,17 @@ def validate_motion(s):
 def storyboard(data):
     s=data['story'];validate_motion(s)
     p=style_only(data['style'])
-    ensure(p['code']=='C','三维动画使用原理解说科普风')
-    base=default('C')['palette'];looks=[]
+    ensure(p['scene_type']=='explain','三维原理动画需要原理解说科普动画类型')
+    base=default(p['code'])['palette'];looks=[]
+    # Keep the native appearance for the approved looks. Switching color grades
+    # never selects another geometry, camera path or timing.
+    original='ice' if s['motion']=='lattice' else 'amber'
+    grade=T[p['code']]['spatial_tone'] if not p.get('original_tone') else original
     for i in range(len(s['lines'])):
         local=p['local'].get(str(i+1),{})
         info={'speed':local.get('speed',p['speed'])}
+        if grade!=original:
+            info['accent']=[.39,.85,1.] if grade=='ice' else [1.,.72,.35]
         for key in ('accent','bg','ink'):
             v=local.get(key,p['palette'][key])
             if v!=base[key] or key in local:

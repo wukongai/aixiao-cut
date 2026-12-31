@@ -3,7 +3,7 @@ import re
 import math
 from decimal import Decimal
 from copy import deepcopy
-from style import ensure
+from style import ensure,scene
 
 def lines(text):
     result=[]
@@ -20,7 +20,7 @@ def lines(text):
 def quick(text,code):
     parts=lines(text)
     pairs=re.findall(r'(\d+(?:\.\d+)?)\s*(分钟|小时|秒|亿元|万元|元|台|吨|人|件|次|公里|毫升|千克|%)',text)
-    if len(pairs)==2 and code!='C':
+    if len(pairs)==2 and scene(code)=='chart':
         (x,u),(y,v)=pairs
         ensure(u==v,'两项单位不一致，先统一口径')
         chunks=re.split(r'[，。；,!?！？、\n]',text)
@@ -30,7 +30,7 @@ def quick(text,code):
             if hit:names.append(hit[1])
         ensure(len(names)==2 and len(set(names))==2,'先按原稿确认两个对象名称，再用制作单出图')
         return dict(kind='pair',title='两组数据对比',unit=u,labels=names,values=[float(x),float(y)],lines=parts,source='按提供数据计算')
-    if code=='C':
+    if scene(code)=='explain':
         raise ValueError('先由宿主根据内容为原理解说安排动作，不能用静态文字代替')
     raise ValueError('请按原稿提取对象与数值或导入数据表，不能猜测缺失项')
 

@@ -5,10 +5,11 @@ import json
 import shutil
 import subprocess as sp
 
-def compose(out,story,style,timing):
+def compose(out,story,style,timing,legacy=False):
     w,h=(1920,1080) if style['ratio']=='16:9' else (1080,1920)
     p=out/'picture';p.mkdir()
-    data=dict(timing,story=story,style=style,width=w,height=h)
+    data=dict(timing,story=story,style=style,width=w,height=h,scene_type=style['scene_type'])
+    if legacy:data['legacy_visual']=True
     write(out/'project.json',dict(schema=1,skill='mg-data-explainer',**data))
     if story['kind']=='spatial':
         from spatial import prepare

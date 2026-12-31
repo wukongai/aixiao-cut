@@ -3,13 +3,13 @@
   "skill": "mg-data-explainer",
   "category": "mg-data",
   "style_code": "C",
-  "display_name": "原理解说科普风",
+  "display_name": "暖金科普风",
   "aliases": [
-    "原理解说",
-    "原理科普",
+    "暖金风",
+    "暖金科普",
+    "原理解说科普风",
     "趣味扁平图标",
-    "趣味图标",
-    "原理动画"
+    "趣味图标"
   ],
   "family": "explain",
   "scene_type": "explain",
@@ -46,5 +46,6 @@
   "audio": {
     "mode": "narration",
     "music": false
-  }
+  },
+  "spatial_tone": "amber"
 }

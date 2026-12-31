@@ -1,18 +1,23 @@
 schema_version: "1.0"
 name: mg-data-explainer
-version: "1.0.0"
+version: "1.1.0"
 profile: production
 kind: workflow
 role: stage-skill
 stage_number: 4
 interaction:
-  required: [style_name, content]
-  optional: [data, recording, personal_style, aspect]
+  required: [scene_type, content]
+  routing: [scene_type, style_name, content]
+  compatibility: infer_type_from_unique_legacy_style
+  optional: [style_name, data, recording, personal_style, aspect]
   automatic: [preview, audio, captions, aspect, safe_area, output_dir]
   local_edits: [color, scene_speed, voice, personal_style, aspect]
+  scene_types:
+    chart: {name: 数据可视化动态图表, styles: [科技深黑数据风, 商业浅白财经风]}
+    explain: {name: 原理解说科普动画, styles: [暖金科普风, 冰蓝科普风]}
   defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
 inputs:
-  - {name: intent, type: string, description: 公开画风名与原稿，已有工程可直接续改}
+  - {name: intent, type: string, description: 先说制作类型，再选画风，最后给原稿，已有工程可直接续改}
   - {name: plan, type: path, description: 宿主按文案、数据表和因果关系生成的制作单}
   - {name: audio, type: path, description: 授权讲解录音}
   - {name: previous, type: path, description: 已有工程}
@@ -51,6 +56,7 @@ templates:
   - templates/midnight.yaml
   - templates/finance.yaml
   - templates/explain.yaml
+  - templates/explain-blue.yaml
 tests:
   - {path: tests/self-test.json, purpose: 隔离验证精确路由、换稿、计算、局部修改和恢复}
 evaluation:

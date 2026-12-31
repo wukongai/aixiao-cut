@@ -43,7 +43,14 @@ bash install.sh --apply
 
 [查看第 03 关模板如何分流](governance/mini-governance.md#第-03-关画风和运动方式) · [查看第 02–14 关统一交互规范](governance/mini-governance.md#学员调用规范)
 
-第 04 关用 [mg-data-explainer](skills/mg-data-explainer/SKILL.md#学员怎么说)。数据图表可用科技深黑数据风、商业浅白财经风。讲因果或演示推导可用原理解说科普风。给原文和已有数表即可。横竖屏重排，个人模板和内容分开保存。
+第 04 关用 [mg-data-explainer](skills/mg-data-explainer/SKILL.md#学员怎么说)，简称 MG。先说类型，再选画风，最后接文案或数据。画风可以省略。
+
+| 类型 | 可选画风 | 调用示例 |
+| --- | --- | --- |
+| 数据可视化动态图表 | 科技深黑数据风、商业浅白财经风 | 用 MG 做数据可视化动态图表，选商业浅白财经风：甲店卖了 24 件，乙店卖了 6 件。 |
+| 原理解说科普动画 | 暖金科普风、冰蓝科普风 | 用 MG 做原理解说科普动画，选冰蓝科普风：为什么雪花有六个角？ |
+
+只换画风时保留制作类型和内容。保存到个人风格库后，在同一类型下点名复用。
 
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
@@ -93,14 +100,14 @@ aixiao-cut/
 
 | 关号 | Skill 名称 | 视觉形态（管线分类） | 内置强反差风格 | 声音策略 | 状态 |
 |---|---|---|---|---|---|
-| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.5.0 |
+| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.6.0 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
 | 第 02 关 | [ppt-motion-course](skills/ppt-motion-course/SKILL.md) | PPT 动效课件 | 统一按类型调用、定向改页与个人模板 | 动态 PPT 默认横版讲解 | v0.4.0 |
 | 第 02 关 | [image-flip-course](skills/image-flip-course/SKILL.md) | 图片翻页课件 | 用自己的图片翻页 | 默认竖屏上图下文，配音讲解或纯配乐快讯 | v1.1.0 |
 | 第 02 关 | [whiteboard-explainer](skills/whiteboard-explainer/SKILL.md) | 白板手绘科普 | 按句画简图、按笔顺写关键词 | 默认横版讲解 | v1.1.0 |
 | 第 03 关 | `story-book-motion` | 四幕故事 | [静态插画运镜 / 代码动画](#学员怎么用)，画风可选 | 按稿选声、逐幕安排语气与停顿 | v1.4.1 |
 | 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
-| 第 04 关 | [mg-data-explainer](skills/mg-data-explainer/SKILL.md) | 图表与原理 | 科技深黑、商业浅白、原理解说 | 连贯中文讲解和字幕 | v1.0.0 |
+| 第 04 关 | [mg-data-explainer](skills/mg-data-explainer/SKILL.md) | 图表与原理 | 图表选深黑或浅白，原理选暖金或冰蓝 | 连贯中文讲解和字幕 | v1.1.0 |
 | 第 05–14 关 | 逐关递增 | 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）

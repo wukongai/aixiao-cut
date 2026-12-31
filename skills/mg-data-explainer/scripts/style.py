@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import re
 from copy import deepcopy
+from mg_request import MODES,select
 
 NAME='mg-data-explainer'
 ROOT=Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ def ensure(ok,why):
 T={d['style_code']:d for d in map(read,sorted((ROOT/'templates').glob('*.yaml')))}
 def default(code):
     t=T[code]
-    return dict(code=code,ratio=t['canvas']['ratio'],palette=deepcopy(t['palette']),
+    return dict(code=code,scene_type=t['scene_type'],ratio=t['canvas']['ratio'],palette=deepcopy(t['palette']),
                 font=t['typography']['font'],voice='auto',speed=1.,local={})
 BASE=ROOT.parents[1] if ROOT.parent.name=='skills' else ROOT
 LIBRARY=Path.home()/'.local/share/aixiao-cut/mg-styles'
@@ -38,6 +39,10 @@ def color(v):
     return v
 def style_only(s):
     t=default(s['code'])
+    ensure(s.get('scene_type',scene(s['code']))==scene(s['code']),'画风与类型不匹配')
+    t['scene_type']=scene(s['code'])
+    if s['code']=='C' and ('scene_type' not in s or s.get('original_tone') is True):
+        t['original_tone']=True
     t['palette']={k:([color(x) for x in v[:5]] if k=='colors' else color(v)) for k in t['palette'] for v in [s['palette'][k]]}
     ensure(len(t['palette']['colors'])==5,'辅色缺失')
     ensure(s['ratio'] in ('16:9','9:16'),'画幅不支持')
@@ -56,9 +61,11 @@ def style_only(s):
 def save(name,s):
     t=style_only(s)
     ensure(not any(name in [d['display_name'],*d['aliases']] for d in T.values()),'个人模板请另起名')
+    ensure(not any(name in (title,*aliases) for title,_,aliases in MODES.values()),'个人风格名请避开类型名')
     dest=folder(name)
     dest.mkdir(mode=0o700,parents=True,exist_ok=True)
     prior=versions(name)
+    if prior:ensure(recall(name)['scene_type']==t['scene_type'],'同名个人风格属于其他类型，请换个名字')
     version=1 if not prior else int(prior[-1].stem[1:])+1
     path=dest/f'v{version:06d}.json'
     write(path,{'schema':1,'style':t})
@@ -69,75 +76,19 @@ def recall(name,version=None):
     f=lst[-1] if not version else folder(name)/f'v{int(version):06d}.json'
     ensure(f in lst,'没有找到该个人版本')
     return style_only(read(f)['style'])
-def split(text):
-    text=text.strip()
-    # A style bound directly to the entry name is part of the instruction.
-    prefix=re.match(r'^((?:请)?(?:使用|调用|用)?\s*mg(?:-data-explainer)?\s*(?:的)?\s*)([+＋【])',text,re.I)
-    if prefix:
-        tail=text[prefix.end():].lstrip()
-        names=[name for item in T.values() for name in [item['display_name'],*item['aliases']]]
-        if any(tail.startswith(name) for name in names):
-            if prefix[2]=='【' and '】' in tail:tail=tail.replace('】','',1)
-            text=prefix[1]+' '+tail
-    # Skip only the separator inside a ratio. A following colon may precede a number.
-    for m in re.finditer(r'(?<!\d)(?:16[:：]9|9[:：]16)(?!\d)|[:：\n+＋【]',text):
-        ch=m.group()
-        if len(ch)>1:continue
-        head=text[:m.start()].strip()
-        if ch=='【':
-            if not head or head in ('用','使用') or head.endswith(('的','用','模板','风格','专属','个人','另存为','存成','保存为','保存成')):continue
-            if re.search(r'(另存|保存|存成|恢复)',head):continue
-        body=text[m.end():].strip()
-        if body.startswith('【') and body.endswith('】'):body=body[1:-1]
-        elif ch=='【' and body.endswith('】'):body=body[:-1]
-        return head,body
-    return text,''
+def scene(code):
+    return T[code]['scene_type']
 
-def mg_alias(head):
-    # Unit strings like 10 mg and substrings of image filenames are not commands.
-    return bool(re.search(r'(?:(?:用|调用|制作|生成|做|切到|换成|第\s*0?4\s*关)\s*|^\s*)mg(?![a-z0-9_-])',head,re.I))
-
-def mode_missing(head):
-    return not re.search('数据|图表|排名|柱状图|对比|数值|原理|科普|讲解机制',head)
+def named_style(head):
+    if not root().is_dir():return None
+    for item in sorted(root().iterdir(),key=lambda q:-len(q.name)):
+        if item.is_symlink() or not item.is_dir():continue
+        if re.search(r'(?:的|用|风格|模板|套用|选择|选)\s*[「“『【]?'+re.escape(item.name)+r'(?=[」”』】，, ]|做成|制作|$)',head):
+            return item.name
+    return None
 
 def route(text,previous=None):
-    head,body=split(text)
-    codes=[k for k,v in T.items() if any(x in head for x in [v['display_name'],*v['aliases']])]
-    explicit=NAME in head.lower() or mg_alias(head)
-    if explicit and re.search(r'story-book-motion|text-motion-card|ppt-motion-course|whiteboard-explainer|image-flip-course|video-case-auditor',head,re.I):
-        return dict(status='needs_input',matched_skill=None,reason='请确认本次需要哪种制作方式')
-    if not explicit and not previous and re.search('ppt-motion-course|story-book-motion|text-motion-card|whiteboard-explainer|image-flip-course|审片|实操录屏',head,re.I):return None
-    if not explicit and not codes and not previous and not re.search(r'第\s*(?:04|4|四)\s*关|动态图表|数据可视化|排名竞速|柱状图动画|原理解说|科普动画',head):return None
-    result=dict(stage='第 04 关',matched_skill=NAME,status='matched',manuscript=body,
-                next_step='按文案和已提供的数表或因果关系分镜，先给可核对的预览。')
-    if re.search('发布到|推布丁|付费|改大纲|搜公域|抓抖音|修改video-factory',head,re.I):return dict(status='out_of_scope',matched_skill=None,reason='请独立确认发布或外部操作')
-    if re.search(r'白板手绘|PPT\s*动效|图片翻页|纯文字动效|实操录屏|故事绘本|代码动画|静态插画|静态图片运镜|治愈水彩绘本|心理漫画',head,re.I):
-        return dict(status='needs_input',matched_skill=None,reason='请先确定制作方式，白板手绘科普风由 whiteboard-explainer 负责')
-    if re.search('动态图表|数据图表|数据可视化|科技深黑|商业浅白|柱状图|排名竞速',head) and re.search('原理|讲解机制|科普动画',head):
-        return dict(status='needs_input',matched_skill=None,reason='请先选择动态图表或原理解说。')
-    if re.search('横屏|横版|16[:：]9',head) and re.search('竖屏|竖版|9[:：]16',head):
-        return dict(status='needs_input',matched_skill=None,reason='请确认本次的画幅')
-    if re.search('女声|女老师',head) and re.search('男声|男老师',head):
-        return dict(status='needs_input',matched_skill=None,reason='请确认本次的声音')
-    if len(codes)>1:return dict(result,status='needs_input',reason='请选择这次要用的一种画风')
-    personal=None
-    if body and not codes:
-        m=re.search(r'(?:个人(?:风格|模板)|专属(?:风格|模板))\s*[「“『【]?([\w-]+?)(?:[」”』】，, ]|做成|把|制作|$)',head)
-        if m:personal=m.group(1)
-        elif root().is_dir():
-            personal=next((q.name for q in sorted(root().iterdir(),key=lambda x:-len(x.name))
-                           if q.is_dir() and q.name in head and not q.is_symlink()),None)
-    if not codes and not personal and body and not previous and re.search('我的|专属|个人|【[^】]+】|的[^，,。！ ]{1,30}(?:风格|风|模板)',head):
-        return dict(result,status='needs_input',reason='请核对个人风格或模板名')
-    if personal:
-        try:codes=[recall(personal)['code']]
-        except ValueError as err:return dict(result,status='needs_input',reason=str(err))
-    if not codes and not previous and mode_missing(head):
-        return dict(result,status='needs_input',reason='要做动态图表，还是原理解说？')
-    code=codes[0] if codes else previous or ('C' if re.search('原理|科普|讲解机制',head) else 'A')
-    result.update(style_name=T[code]['display_name'],style_code=code,scene_type=T[code]['scene_type'],personal=personal,command=head)
-    if not body and not previous:return dict(result,status='needs_input',reason='缺少文案或已选工程')
-    return result
+    return select(text,T,previous,resolve=lambda name:recall(name)['code'],find_personal=named_style)
 
 COLORS={'湖蓝':'#118bbe','天蓝':'#36a5e2','深蓝':'#154080','蓝':'#2177ed','红':'#e14b38','浅蓝':'#87cdf9','暗红':'#ae3030','橙':'#f57532','深绿':'#146657','绿':'#0ba774','金':'#e8a531','紫':'#8956de','粉':'#e65a91','黄':'#ffcd38','浅灰':'#e4e9ee','深灰':'#27313c','浅米白':'#f9f4e6','米白':'#f6f0e2','白':'#ffffff','黑':'#080d18','藏青':'#101e38','墨绿':'#085046','青':'#00afbf'}
 def adjust(style,cmd,count):

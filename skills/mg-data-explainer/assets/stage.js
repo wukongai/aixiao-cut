@@ -1,5 +1,5 @@
 'use strict';
-const S=DATA.story, P=STYLE.palette, wide=STYLE.ratio==='16:9', dark=STYLE.code==='A', icons=STYLE.code==='C';
+const S=DATA.story, P=STYLE.palette, wide=STYLE.ratio==='16:9', dark=STYLE.code==='A', icons=DATA.scene_type==='explain';
 const W=wide?1920:1080,H=wide?1080:1920;
 let red=P.accent,fg=P.ink,gold=P.gold,bg=P.bg,mist=P.muted,col=[red,...P.colors],scene=0,speed=1;
 const shade=(c,n)=>'#'+[1,3,5].map(k=>Math.min(255,Math.round(parseInt(c.slice(k,k+2),16)*n)).toString(16).padStart(2,'0')).join('');

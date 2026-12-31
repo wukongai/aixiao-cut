@@ -2,6 +2,14 @@
 
 [返回学员入口](../SKILL.md#学员怎么说)
 
+## 先确定制作类型
+
+`--list-types` 从每份模板的 `scene_type` 读取所属类型。总控和子入口各自可独立运行，路由脚本和目录一致性由套件测试校验。
+
+- `chart` 数据可视化动态图表只接收 pair 或 series，默认科技深黑数据风，可换商业浅白财经风。
+- `explain` 原理解说科普动画只接收 conversion、dissect、sequence 或 spatial，默认暖金科普风，可换冰蓝科普风。先按内容确定演示对象和运动。换色时不得把水母换成雪花。
+- 类型按制作区确定，正文不触发。旧版单说风格按唯一归属补类型。个人风格和在编工程都要核对归属。续改不得隐式切换类型，收到新稿再按新请求判断。单说「原理解说」只选类型，不能挡住个人风格。
+
 ## 先读内容再编排
 
 下列参数仅由宿主准备。先取制作指令和原文，把表头、量纲、年份、出处及推导依据写入本次工程。演示数字明确写“假设”。年份之间为视觉插值。组内排名只能说明所选对象的顺序。禁止把名义总额写成真实增长率。缺年份、分母为零、单位不一致、数字与旁白冲突时先处理缺口，再出片。
@@ -32,7 +40,7 @@
 - 财经内容把年份和结论放在同一口气里。提问带好奇，转折留短停顿。科学演示先引导观察再说结果。先听至少两种读法，有误读、无谓停顿、播报腔、吞字就重读。讲解脚本按稿生成，音色选 Serena、Vivian、Uncle_fu、Aiden 或 Dylan，tone 描述场景和语气。禁止冒用用户音色。
 - 入口的 `--out` 必须为新目录。提供 `--audio` 可用自己的录音，合成的长停顿才加 `--generated`。无录音时调用本地模型。自动分句使用语音能量估计，逐句回听后可用 `--starts` 指定校正后的起点秒数数组，首项为 0。先用 `--check` 看关键画面，再用 `--export 工程目录` 逐帧检查并导出。明确授权也可用 `--render` 连续运行。播放成片复查数字、图形、声音和字幕，程序不判断语义真伪和审美。
 - 工程保留 project.json、picture、narration.wav、captions.srt、proof.jpg 和 verified.json，交付 film.mp4。新稿新工程。失败保留诊断，不能把 silent.mp4 当成片。
-- 内置样式来自 [深黑](../templates/midnight.yaml)、[浅白](../templates/finance.yaml)、[科普](../templates/explain.yaml)。续改用 `--previous` 加原话和新输出目录。每句字幕为一个可独立修改的幕次。需要精确色值、字体或音色时由宿主通过 `--props` 写入 palette 的 accent、bg、ink、gold，font、voice、speed、ratio 或 local 的幕次对象。只换音可给新录音或用 `--reread`。模板不存录音。
+- 内置样式来自 [深黑](../templates/midnight.yaml)、[浅白](../templates/finance.yaml)、[暖金](../templates/explain.yaml)与[冰蓝](../templates/explain-blue.yaml)。续改用 `--previous` 加原话和新输出目录。每句字幕为一个可独立修改的幕次。需要精确色值、字体或音色时由宿主通过 `--props` 写入 palette 的 accent、bg、ink、gold，font、voice、speed、ratio 或 local 的幕次对象。只换音可给新录音或用 `--reread`。模板不存录音。
 - 保存时给 `--previous` 和 `--save 名称`。换稿可直接点名，或用 `--preset 名称`，需要历史版本再加 `--version`。个人目录默认在用户数据区的 aixiao-cut/mg-styles，可通过 `--library` 改到独立目录。原作保留，恢复时读取原始样式和配音。仅当用户明确要保存才执行。
 
 ## 素材和授权

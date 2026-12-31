@@ -12,7 +12,7 @@ def test_catalog_and_requests(tmp_path):
     w=SKILLS_ROOT/'aixiao-cut/scripts'
     d=SKILLS_ROOT/'mg-data-explainer'
     specs={r.style_code:{k:r.data[k] for k in ('scene_type','display_name','aliases')} for r in discover_templates() if r.skill==d.name}
-    assert set(specs)==set('ABC')
+    assert set(specs)==set('ABCD')
     assert specs==json.loads((w/'mg-styles.json').read_text(encoding='utf-8'))
     for k,v in specs.items():
         for title in [v['display_name'],*v['aliases']]:
@@ -24,6 +24,30 @@ def test_catalog_and_requests(tmp_path):
     (tmp_path/'project.json').write_text(json.dumps(dict(skill=d.name,style={'code':'C'})),encoding='utf-8')
     r=run(w/'route_workbench.py','--from-project',tmp_path,'--json','--intent','仅第二幕改蓝色')
     assert r['matched_skill']==d.name and r['style_code']=='C'
+
+def test_hierarchy_and_compatibility(tmp_path):
+    w=SKILLS_ROOT/'aixiao-cut/scripts'
+    c=SKILLS_ROOT/'mg-data-explainer/scripts'
+    assert (w/'mg_request.py').read_bytes()==(c/'mg_request.py').read_bytes()
+    catalog=run(c/'run_mg.py','--list-types')
+    assert set(catalog)=={'chart','explain'}
+    for mode,opts in catalog.items():
+        for code,style in opts['styles'].items():
+            for msg in ['用 MG 做'+opts['name']+'，选'+style,'MG + '+opts['name']+' + '+style,
+                        '用 mg-data-explainer 的【'+opts['name']+'】，选【'+style+'】']:
+                body='这里说商业浅白财经风，换成原理解说科普动画，再推布丁。'
+                for f in (w/'route_workbench.py',c/'run_mg.py'):
+                    x=run(f,'--intent',msg+'：【'+body+'】',*(['--json'] if f.parent==w else []))
+                    assert x['status']=='matched' and x['style_code']==code and x['scene_type']==mode
+                    assert x['manuscript']==body
+    for f in (w/'route_workbench.py',c/'run_mg.py'):
+        for style in ('冰蓝科普风','商业浅白财经风'):
+            assert run(f,'--intent','MG+数据可视化动态图表+'+style,*(['--json'] if f.parent==w else []))['status']=='needs_input'
+        for head in ('用 MG 做动态图表，选暖金科普风','用 MG 做原理动画，选商业浅白财经风',
+                     '用 MG 做数据图表和科普动画','用 MG 做原理解说科普动画，选未知风格',
+                     '用 MG 做图表，选冰蓝科普风','用 MG 做科普，选科技深黑数据风',
+                     '用 MG 做图表还是原理','用 MG 做数据图表，选择【不存在风】'):
+            assert run(f,'--intent',head+'：新稿',*(['--json'] if f.parent==w else []))['status']=='needs_input'
 
 def test_short_calls():
     w=SKILLS_ROOT/'aixiao-cut/scripts/route_workbench.py'

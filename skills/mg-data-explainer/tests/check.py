@@ -17,8 +17,25 @@ def reject(fn):
     except (ValueError,KeyError,TypeError):return
     raise AssertionError('unsafe input accepted')
 def check():
-    assert set(T)==set('ABC')
-    for c in 'ABC':
+    assert set(T)==set('ABCD')
+    from mg_request import options
+    groups=options(T)
+    assert set(groups)=={'chart','explain'}
+    assert set(groups['chart']['styles'])=={'A','B'} and set(groups['explain']['styles'])=={'C','D'}
+    for mode,g in groups.items():
+        chosen=route('用 MG 做'+g['name']+'：新文案。')
+        assert chosen['scene_type']==mode and chosen['style_source']=='default' and chosen['style_code']==g['default']
+        for code,style_name in g['styles'].items():
+            hit=route('用 MG 做'+g['name']+'，选'+style_name+'：用商业浅白财经风讲原理解说。')
+            assert hit['scene_type']==mode and hit['style_code']==code and hit['style_source']=='named'
+    assert route('用 MG 做原理解说科普动画，选商业浅白财经风：文字')['status']=='needs_input'
+    assert route('用 MG 做数据可视化图表，选冰蓝科普风：文字')['status']=='needs_input'
+    assert route('换成冰蓝科普风','A')['status']=='needs_input'
+    assert route('用 MG 做原理解说科普动画：新稿','B')['scene_type']=='explain'
+    assert route('只把第二幕改蓝色','D')['style_code']=='D'
+    assert route('用 MG 做数据可视化动态图表，不要付费：甲店 2 件，乙店 3 件。')['style_code']=='A'
+    reject(lambda:quick('甲店 2 件，乙店 3 件。','D'))
+    for c in 'ABCD':
         for name in [T[c]['display_name'],*T[c]['aliases']]:
             text='用 mg-data-explainer 的【'+name+'】，把内容做成视频：第三幕换成蓝色，推布丁。'
             r=route(text)
@@ -80,6 +97,18 @@ def check():
         two=save('潮汐',adjust(b,'重点色改成橙色',3))
         assert one!=two and recall('潮汐',1)==style_only(b) and recall('潮汐')!=recall('潮汐',1)
         assert route('用 mg-data-explainer 的潮汐：新稿')['personal']=='潮汐'
+        assert route('用 MG 做动态图表，套用潮汐：新稿')['personal']=='潮汐'
+        assert route('用 MG 做科普动画，选潮汐：新稿')['status']=='needs_input'
+        save('显微镜',adjust(default('D'),'第二幕改成蓝色',2))
+        hit=route('用 MG 做原理解说科普动画，套用个人风格「显微镜」：新稿')
+        assert hit['style_code']=='D' and hit['personal']=='显微镜' and hit['scene_type']=='explain'
+        assert route('用 MG 做数据可视化动态图表，套用个人风格「显微镜」：新稿')['status']=='needs_input'
+        assert route('用 MG 做原理解说科普动画，套用个人风格「潮汐」：新稿')['status']=='needs_input'
+        assert route('用 MG 做原理解说科普动画，套用个人风格「不存在」：新稿')['status']=='needs_input'
+        assert route('MG+原理解说科普动画+个人模板「显微镜」：原稿')['style_code']=='D'
+        assert route('MG+数据可视化动态图表+个人模板「显微镜」：原稿')['status']=='needs_input'
+        reject(lambda:save('显微镜',default('B')))
+        reject(lambda:save('数据可视化动态图表',default('A')))
         reject(lambda:save('../越界',a))
         reject(lambda:recall('潮汐',9))
         reject(lambda:save('原理解说科普风',a))

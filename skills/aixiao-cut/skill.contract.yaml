@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.5.0"
+version: "0.6.0"
 kind: orchestrator
 profile: team
 role: orchestrator
@@ -26,7 +26,7 @@ outputs:
 
 delegates:
   - skill: mg-data-explainer
-    when: 第 04 关动态图表与原理解说，以及该工程的修改和保存
+    when: 第 04 关先分数据可视化动态图表或原理解说科普动画，再选同类型内置或个人画风，支持修改和保存
   - skill: text-motion-card
     when: 纯文字动效视频 + 纯 BGM（第 01 关形态）
   - skill: ppt-motion-course

@@ -1,0 +1,49 @@
+{
+  "id": "mg-explain-blue",
+  "skill": "mg-data-explainer",
+  "category": "mg-data",
+  "style_code": "D",
+  "display_name": "冰蓝科普风",
+  "aliases": [
+    "冰蓝风",
+    "冰蓝科普",
+    "冰蓝微光风"
+  ],
+  "family": "explain",
+  "scene_type": "explain",
+  "rhythm": "连续讲解按实测语音对齐",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": "9:16",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#07182d",
+    "ink": "#f5fbff",
+    "muted": "#95bad6",
+    "accent": "#66dcff",
+    "gold": "#f8b65b",
+    "colors": [
+      "#57a6fc",
+      "#6febcf",
+      "#f28b6a",
+      "#e9c879",
+      "#b4b8ff"
+    ]
+  },
+  "typography": {
+    "font": "PingFang SC",
+    "caption": 48
+  },
+  "audio": {
+    "mode": "narration",
+    "music": false
+  },
+  "spatial_tone": "ice"
+}

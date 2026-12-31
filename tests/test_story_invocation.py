@@ -59,10 +59,34 @@ def test_camp_interaction_standard():
         assert isinstance(stage,int) and 3<=stage<=14 and stage not in owners
         owners[stage]=name
         policy=contract['interaction']
-        assert policy['required']==(['scene_type','content'] if stage==3 else ['style_name','content'])
+        assert policy['required']==['scene_type','content']
+        assert 'style_name' in policy['optional']
+        groups=policy['scene_types']
+        assert groups
         if stage==3:
-            assert 'style_name' in policy['optional']
-            assert list(policy['scene_types'])==['static_camera','code_animation']
+            assert list(groups)==['static_camera','code_animation']
+        if stage==4:
+            assert list(groups)==['chart','explain']
+        if stage>=4:
+            assert policy['routing']==['scene_type','style_name','content']
+            titles=[g['name'] for g in groups.values()]
+            assert all(titles) and len(set(titles))==len(groups)
+            actual=[spec for spec in templates if spec.skill==name]
+            assert {spec.data['scene_type'] for spec in actual}==set(groups)
+            for key,group in groups.items():
+                styles=group['styles']
+                assert styles and len(styles)==len(set(styles))
+                assert set(styles)=={s.display_name for s in actual if s.data['scene_type']==key}
+                head=f"用 {name} 做{group['name']}"
+                for requested in [None,*styles]:
+                    msg=head+(f'，选{requested}' if requested else '')+'：'+TEXT
+                    res=run(ROUTER,'--json','--intent',msg)
+                    assert res['matched_skill']==name and res['scene_type']==key
+                    assert res['style_name'] in styles and res['manuscript']==TEXT
+                    if requested:assert res['style_name']==requested
+                for foreign in {s.display_name for s in actual}-set(styles):
+                    res=run(ROUTER,'--json','--intent',head+'，选'+foreign+'：'+TEXT)
+                    assert res['status']=='needs_input'
         assert {'preview','audio','captions','aspect','safe_area','output_dir'} <= set(policy['automatic'])
         assert {'color','scene_speed','voice','personal_style'} <= set(policy['local_edits'])
         docs=(root/'SKILL.md').read_text(encoding='utf-8')
@@ -72,11 +96,13 @@ def test_camp_interaction_standard():
             title=tpl.display_name
             assert title and not any(x in title for x in '《》') and title in docs and title not in public
             public.add(title)
+            # A v1.0 shorthand is a compatibility check, not a required input for future stages.
+            if stage>4:continue
             msg=f'用 {name} 的【{title}】，把下面这段内容做成视频：{TEXT}'
             result=run(ROUTER,'--json','--intent',msg)
             assert (result['matched_skill'],result['style_code'],result['style_name'])==(name,tpl.style_code,title)
             assert result['manuscript']==TEXT
-    assert owners[3]=='story-book-motion'
+    assert owners[3]=='story-book-motion' and owners[4]=='mg-data-explainer'
 
 
 def test_catalog_in_sync_and_old_names():

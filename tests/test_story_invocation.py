@@ -46,7 +46,12 @@ def test_camp_interaction_standard():
         assert (root/'skill.contract.yaml').is_file()
         name=root.name
         contract=yaml.safe_load((root/'skill.contract.yaml').read_text(encoding='utf-8'))
-        if name in {'text-motion-card','ppt-motion-course'}:continue
+        if name=='text-motion-card':continue
+        if contract.get('stage_number')==2:
+            assert name in {'ppt-motion-course','image-flip-course','whiteboard-explainer'}
+            assert name in with_templates and name==contract['name']
+            # The three independent lesson entry points are checked in test_course_invocation.py.
+            continue
         if contract.get('role') in {'orchestrator','auditor-and-distiller'} and name not in with_templates:
             continue
         assert name in with_templates and contract['name']==name

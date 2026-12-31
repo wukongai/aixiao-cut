@@ -1,10 +1,12 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.2.1"
+version: "0.4.0"
+kind: orchestrator
 profile: team
 role: orchestrator
 
 inputs:
+  - {name: from_project, type: path, required: false, description: 按第 02 关已有工程确定编辑归属}
   - name: user_intent
     type: string
     required: true
@@ -26,7 +28,11 @@ delegates:
   - skill: text-motion-card
     when: 纯文字动效视频 + 纯 BGM（第 01 关形态）
   - skill: ppt-motion-course
-    when: PPT 课件、白板手绘科普或热点新闻图文动效（第 02 关形态）
+    when: 代码微课与原课件改页
+  - skill: image-flip-course
+    when: 图片翻页课件或热点新闻图文快讯
+  - skill: whiteboard-explainer
+    when: 白板手绘科普与逐笔书写
   - skill: story-book-motion
     when: 静态插画运镜（静态图片运镜）或代码动画（画中主体独立运动），画风可选（第 03 关）
 
@@ -46,6 +52,7 @@ approvals:
     required: true
 
 scripts:
+  - {path: scripts/course_routes.py, purpose: 第 02 关三种制作方式}
   - {path: scripts/story_routing.py, purpose: 区分四图镜头运动和主体独立动作，生成场景与模板选择}
   - path: scripts/route_workbench.py
     purpose: 根据用户需求确定性路由到对应关卡子 Skill 并输出 JSON 建议
@@ -56,3 +63,16 @@ templates:
 tests:
   - path: tests/self-test.json
     purpose: 校验总控路由脚本对第 01/02/03 关及未知形态的确定性输出
+
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 缺稿缺图和模板名冲突时停止
+    high_risk: 不覆盖原工程，拒绝模板路径穿越与隐式发布
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 升级前同题实跑
+    holdout: 换稿、分离正文与要求、错误目标页
+    negative_transfer: 原有路由、恢复和权限用例不得退化
+  claims: {utility: false}

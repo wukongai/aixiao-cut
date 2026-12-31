@@ -10,6 +10,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+kit = Path(__file__).resolve().parents[3]
+if (kit / 'engine/course_presets.py').is_file():
+    sys.path.insert(0, str(kit))
+
+from course_routes import select_course, split_course, SAVE, TYPES
 from story_routing import choose, separate, scene_question
 
 STORY_STYLES = json.loads(Path(__file__).with_name('story-styles.json').read_text(encoding='utf-8'))
@@ -29,12 +34,11 @@ ROUTE_RULES = [
     {
         "skill": "ppt-motion-course",
         "stage": "第 02 关",
-        "label": "PPT 课程讲解（默认横版，可选竖版）与图文动效",
-        "keywords": ["ppt", "开营介绍", "开营三问", "开营导言", "课程讲解", "课程介绍", "课件", "图文", "微课", "白板", "手绘", "科普", "热点新闻", "补图", "ppt-motion"],
+        "label": "PPT 动效课件与已有工程修改",
+        "keywords": ["ppt", "开营介绍", "开营三问", "开营导言", "课程讲解", "课程介绍", "课件", "图文", "微课", "补图", "ppt-motion"],
         "styles": [
             "风格 A｜浅米白学院微课风 (ppt-course-academy)",
-            "风格 B｜白板手绘科普风 (ppt-course-whiteboard)",
-            "风格 C｜热点新闻图文快讯风 (ppt-course-news-flash)",
+
         ],
     },
     {
@@ -74,17 +78,29 @@ def separate_request(text):
     return text,""
 
 
-def route_intent(intent: str) -> dict[str, Any]:
+def route_intent(intent: str, from_project=None) -> dict[str, Any]:
     text = intent.strip()
     if not text:
         return {
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer"],
         }
 
-    header, manuscript = separate_request(text)
+    command, content = split_course(text)
+    story_head, story_text = separate_request(text)
+    is_story = bool(story_text and (choose(story_head, STORY_STYLES).get("scene_type")
+                    or re.search(r"story-book-motion|第\s*(?:0?3|三)\s*关",story_head,re.I)))
+    course = None if is_story else select_course(text)
+    non_course = any(term in command.lower() for term in
+                     ("story-book-motion", "video-case-auditor", "text-motion-card", "实操录屏", "操作录屏",
+                      "审片", "蒸馏", "审核视频"))
+    if course and not non_course:
+        header, manuscript = command, content
+    else:
+        header, manuscript = story_head, story_text
+        course = None
     lowered = header.lower()
     for term in OUT_OF_SCOPE_KEYWORDS:
         if term in lowered:
@@ -95,7 +111,22 @@ def route_intent(intent: str) -> dict[str, Any]:
                 "redirect": "请确认是否回到视频剪辑制作，或将此需求交由对应专责产线处理。",
             }
 
+    if not content and not non_course and not is_story:
+        if from_project:
+            try:
+                from engine.course_presets import read_project, author
+                owner=author(read_project(Path(from_project)))
+            except (ImportError, OSError, ValueError, TypeError, AttributeError):
+                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02 关课件工程")
+            return dict(status="matched", matched_skill=owner, scene_name=TYPES[owner], stage="第 02 关",
+                        edit=text, manuscript="", next_step="沿用所选工程处理原话，不修改套件。")
+        if re.search(SAVE,command) and not course:
+            return dict(status="needs_input",matched_skill=None,reason="请沿用最近修改的作品，缺少上下文时只确认要保存的工程。")
+    if course is not None:
+        return course
     explicit = [r for r in ROUTE_RULES if r["skill"] in lowered]
+    if explicit and any(x in lowered for x in ("whiteboard-explainer","image-flip-course")):
+        return {"status": "needs_input", "matched_skill": None, "reason": "请先选一个子 Skill。"}
     if len(explicit) > 1:
         return {"status": "needs_input", "matched_skill": None, "reason": "请确认先调用哪一个子 Skill。",
                 "available_skills": [r["skill"] for r in explicit]}
@@ -151,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
+    parser.add_argument("--from-project",type=Path,help="第 02 关已有课件，按原类型处理后续操作")
     args = parser.parse_args(argv)
 
     intent = args.intent
@@ -159,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         intent = sys.stdin.read().strip()
         from_stdin = True
 
-    result = route_intent(intent)
+    result = route_intent(intent,args.from_project)
     if args.json or from_stdin:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif result.get("matched_skill") == "story-book-motion":

@@ -1,0 +1,10 @@
+id: image-flip-course-lesson
+skill: image-flip-course
+category: course
+style_code: F
+display_name: 图片翻页课件
+canvas: {ratio: "9:16", width: 1080, height: 1920, fps: 30}
+safe_area: {top_ratio: 0.15, bottom_ratio: 0.22, left_ratio: 0.06, right_ratio: 0.15}
+palette: {accent: "#9B4B2F", ink: "#192E42"}
+typography: {caption_px: 42}
+audio: {mode: narration, timing: measured_segments, alternatives: [narration, bgm_only], bgm_mood: news_pulse}

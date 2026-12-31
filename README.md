@@ -20,6 +20,16 @@ bash install.sh --apply
 
 ## 学员怎么用
 
+第 02 关统一用 [ppt-motion-course](skills/ppt-motion-course/SKILL.md#学员一句话调用)。说出类型并附上文案即可。图片翻页还需要提供配图文件夹。
+
+| 想做的课件 | 一句话调用 |
+| --- | --- |
+| 动态 PPT | 用 ppt-motion-course 的浅米白学院微课风，把下面这段干货做成视频。 |
+| 图片翻页 | 用 ppt-motion-course 的图片翻页课件，用文件夹里的图片和下面文案做成上图下文的竖屏视频。 |
+| 白板手绘 | 用 ppt-motion-course 的白板手绘科普风，把下面这段干货做成视频。 |
+
+图片翻页默认配音讲解，加一句“纯配乐快讯”即可切换声音。需要改稿时直接说“只把第二页底色改成浅蓝”。满意后说“保存成我的专属风格，以后照这个出”。下次说“用 ppt-motion-course 的我的专属风格，把下面这段做成视频”，再附新稿和必要素材。详见[保存和更新个人风格](skills/ppt-motion-course/SKILL.md#个人风格与连续改稿)。
+
 第 03 关只用 [story-book-motion](skills/story-book-motion/SKILL.md#学员怎么说)。只有两种做法，选一种，接上故事就行。
 
 | 想看到的效果 | 一句话调用 |
@@ -31,7 +41,7 @@ bash install.sh --apply
 
 出片前会先看到分镜和声音建议。想改哪里，直接说「第三幕慢一点」「把点缀色改成湖蓝」「换个温和的声音」或「存成我的晚风」。
 
-[查看第 03 关模板如何分流](governance/mini-governance.md#第-03-关画风和运动方式) · [查看第 03–14 关统一交互规范](governance/mini-governance.md#学员调用规范)
+[查看第 03 关模板如何分流](governance/mini-governance.md#第-03-关画风和运动方式) · [查看第 02–14 关统一交互规范](governance/mini-governance.md#学员调用规范)
 
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
@@ -56,7 +66,9 @@ aixiao-cut/
 │   │   ├── templates/                 # 暖白书单 / 暗黑冲击 / 极简快讯 YAML
 │   │   ├── scripts/                   # 分页大纲 / 渲染 / 3 眼校验脚本
 │   │   └── tests/                     # 本关回归测试
-│   ├── ppt-motion-course/             # 第 02 关：PPT 与图文动效（内置 3 套模板 + 配音补图）
+│   ├── ppt-motion-course/             # 代码微课与已有工程修改
+│   ├── image-flip-course/             # 现成图片翻页与快讯
+│   ├── whiteboard-explainer/          # 讲解同步板书
 │   │   ├── SKILL.md
 │   │   ├── skill.contract.yaml
 │   │   ├── templates/                 # 浅米白微课 / 白板手绘 / 热点新闻 YAML
@@ -78,9 +90,11 @@ aixiao-cut/
 
 | 关号 | Skill 名称 | 视觉形态（管线分类） | 内置强反差风格 | 声音策略 | 状态 |
 |---|---|---|---|---|---|
-| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | ✅ v0.1 |
+| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.4.0 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
-| 第 02 关 | `ppt-motion-course` | `ppt-course`（PPT 与图文动效） | 浅米白学院微课 / 白板手绘科普 / 热点新闻图文快讯 | A/B 配音+字幕；C 纯 BGM 快切 | ✅ v0.1 |
+| 第 02 关 | [ppt-motion-course](skills/ppt-motion-course/SKILL.md) | PPT 动效课件 | 统一按类型调用、定向改页与个人模板 | 动态 PPT 默认横版讲解 | v0.4.0 |
+| 第 02 关 | [image-flip-course](skills/image-flip-course/SKILL.md) | 图片翻页课件 | 用自己的图片翻页 | 默认竖屏上图下文，配音讲解或纯配乐快讯 | v1.1.0 |
+| 第 02 关 | [whiteboard-explainer](skills/whiteboard-explainer/SKILL.md) | 白板手绘科普 | 按句画简图、按笔顺写关键词 | 默认横版讲解 | v1.1.0 |
 | 第 03 关 | `story-book-motion` | 四幕故事 | [静态插画运镜 / 代码动画](#学员怎么用)，画风可选 | 按稿选声、逐幕安排语气与停顿 | v1.4.1 |
 | 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
 | 第 04–14 关 | 逐关递增 | MG / 录屏 / 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |

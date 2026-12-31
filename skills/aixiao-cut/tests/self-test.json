@@ -24,6 +24,19 @@
         "cases_checked",
         "routed_skills"
       ]
+    },
+    {
+      "id": "course-choices",
+      "script": "scripts/course_routes.py",
+      "stdin": "tests/course-request.txt",
+      "expected_exit": 0,
+      "stdout_contains": [
+        "image-flip-course"
+      ],
+      "stdout_json_keys": [
+        "matched_skill",
+        "manuscript"
+      ]
     }
   ]
 }

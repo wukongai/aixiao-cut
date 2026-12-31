@@ -1,0 +1,10 @@
+id: whiteboard-explainer-lesson
+skill: whiteboard-explainer
+category: course
+style_code: W
+display_name: 白板手绘科普风
+canvas: {ratio: "16:9", width: 1920, height: 1080, fps: 30}
+safe_area: {top_ratio: 0.15, bottom_ratio: 0.22, left_ratio: 0.06, right_ratio: 0.15}
+palette: {accent: "#1363AB", ink: "#192E42"}
+typography: {caption_px: 42}
+audio: {mode: narration, timing: measured_segments}

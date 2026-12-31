@@ -1,6 +1,6 @@
 """Render one independently encoded clip per page, keep the supplied audio stream intact."""
 from __future__ import annotations
-import base64
+from engine.course_frames import encode_page
 import hashlib
 import json
 import shutil
@@ -27,23 +27,9 @@ def audio_hash(path):
 def write_player(out, base, edits, audio):
     for name in FILES:
         shutil.copyfile(GOLDEN/name, out/("index.html" if name == "lesson.html" else name))
-    data = dict(base, edits=edits, audio="narration.m4a" if audio else "")
+    from engine.course_edits import FONTS
+    data = dict(base, fonts=FONTS, edits=edits, audio="narration.m4a" if audio else "")
     (out/"data.js").write_text("window.lessonData = "+json.dumps(data, ensure_ascii=True)+";\n", encoding="utf8")
-
-
-def encode_page(page, cdp, dest, start, stop, fps):
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-n", "-f", "image2pipe", "-framerate", str(fps),
-               "-vcodec", "mjpeg", "-i", "-", "-an", "-c:v", "libx264", "-crf", "13",
-               "-preset", "veryfast", "-threads", "3", "-pix_fmt", "yuv420p", "-bf", "0",
-               "-video_track_timescale", "90000", str(dest)]
-    with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-        for frame in range(start, stop):
-            page.evaluate("t => draw(t)", frame/fps)
-            shot = cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 98, "optimizeForSpeed": True})
-            encoder.stdin.write(base64.b64decode(shot["data"]))
-        encoder.stdin.close()
-        if encoder.wait():
-            raise RuntimeError("视频编码失败")
 
 
 def render_course(out, base, edits, template_id, source=None, previous=None):

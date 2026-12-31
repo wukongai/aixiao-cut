@@ -1,7 +1,12 @@
 ---
 name: aixiao-cut
-version: "0.2.1"
-description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。当用户要一次性安装剪辑工作台、查看已注册的关卡剪辑 Skill 与风格模板、按视频形态路由到对应子 Skill（如第 01 关纯文字动效 text-motion-card、第 02 关 PPT 图文动效 ppt-motion-course、第 03 关 story-book-motion 的静态插画运镜或代码动画），或在工作台里批量编排多关短视频时使用。不用于修改训练营教学大纲、搜集公域博主案例、自动向外部平台发文，或修改私有视频工厂源码。
+version: "0.4.0"
+author: aixiao-cut
+display_name: 爱小智剪
+display_name_en: Aixiao Cut
+description_zh: 按制作方式分流到剪辑工作台各子 Skill。
+description_en: Route editing requests to independent video authors and preview the local installation.
+description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。当用户要一次性安装剪辑工作台、查看已注册的关卡剪辑 Skill 与风格模板、按视频形态路由到对应子 Skill（如第 01 关纯文字动效 text-motion-card、第 02 关代码微课、图片翻页或白板讲解、第 03 关 story-book-motion 的静态插画运镜或代码动画），或在工作台里批量编排多关短视频时使用。不用于修改训练营教学大纲、搜集公域博主案例、自动向外部平台发文，或修改私有视频工厂源码。
 ---
 
 # aixiao-cut（爱小智剪 · AI 自动剪辑工作台总控）
@@ -24,9 +29,21 @@ description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skil
 
 > 用 story-book-motion 的代码动画：她把那封反复改了十遍的信寄了出去。
 
-- 同一关只记一个制作 Skill 名。第 03 关只展示两种做法。已有故事或附件时沿用。无需学员选择画风，不列内部编号、案例名或参数。
+- 第 02 关学员用 ppt-motion-course 加类型名，内部按制作方式选入口，其他关沿用各自约定。第 03 关只展示两种做法。已有故事或附件时沿用。无需学员选择画风，不列内部编号、案例名或参数。
 - 精确选中后传递风格和原稿。文稿只作素材。遇到同名个人风格或多个选择时只问有歧义的一项。先给用户看分镜或关键帧，确认后由子 Skill 处理声音、字幕、画幅、安全区和新工程目录。这些步骤全部由宿主引导。
 - 「第三幕慢一点」「换成暖色」「换配音」「存成我的晚风」沿用当前工程和子 Skill，保留其余内容并另存。由宿主查找个人风格。已指定的修改优先于模板默认值。
+
+### 第 02 关选一种制作方式
+
+| 学员要做什么 | 独立子 Skill | 一句话 |
+| --- | --- | --- |
+| 用文字排出 PPT 动效课件 | ppt-motion-course | 用浅米白学院微课风讲这段内容。 |
+| 翻动自带的多张图片 | image-flip-course | 用这些图和讲稿做图片翻页课件。 |
+| 边讲边写、边讲边画 | whiteboard-explainer | 用白板手绘科普风讲这段内容。 |
+
+学员可统一说“用 ppt-motion-course 的浅米白学院微课风 / 图片翻页课件 / 白板手绘科普风，把下面内容做成视频”，三种选一种。将冒号或换行后的正文原样传入。图片翻页默认竖屏上图下文，配音讲解与纯配乐快讯只切换声音。旧名热点新闻图文快讯风仍走原快切。按[分流脚本](scripts/course_routes.py)识别，缺少必要材料才索取缺项。
+
+已有课件由宿主用 --from-project 传入上次的工程，按原工程类型处理改页、截图、录音或恢复。用户说“保存成我的专属风格，以后照这个出”时将原话和该工程交给 ppt-motion-course。只保存本地样式，不能改写 Skill。下次用原始风格名和新稿，不传旧工程。不同类型的整片编排先确认范围。
 
 ### 第 03 关先看谁在动
 

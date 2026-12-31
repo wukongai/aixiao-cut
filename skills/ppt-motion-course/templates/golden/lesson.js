@@ -109,7 +109,11 @@ function mount(p,n){
   const edit=d.edits[n+1]||{},style=edit.style||d.style;
   scene.replaceChildren();
   frame.dataset.style=style;
+  frame.style.fontFamily=d.fonts?.[edit.font]||'';
+  frame.style.setProperty('--weight',String(edit.stroke||1));
+  $('course').style.fontSize=$('chapter').style.fontSize='';
   const palette={...edit};
+  if(edit.accent && !edit.line)palette.line=palette['hero-line']=edit.accent;
   if(edit.line)palette['hero-line']=edit.line;
   if(edit.accent)palette.progress=palette.active=edit.accent;
   for(const key of ['ink','bg','line','accent','sub','edge','hero-line','active','progress']){
@@ -161,7 +165,7 @@ function draw(t){
   const f=Math.floor(time*d.fps+1e-6);
   const n=Math.max(0,d.pages.findLastIndex(p=>p.frame<=f)),p=d.pages[n];
   if(last!==n){
-    last=n;render=mount(p,n);
+    last=n;cueText=null;render=mount(p,n);
     fit($('course'),portrait?425:900,23);
     fit($('chapter'),portrait?292:710,22);
   }

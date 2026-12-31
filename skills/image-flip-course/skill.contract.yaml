@@ -1,0 +1,62 @@
+schema_version: "1.0"
+name: image-flip-course
+version: "1.1.0"
+profile: team
+kind: workflow
+role: stage-skill
+stage_number: 2
+interaction:
+  required: [content, images]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir]
+  local_edits: [color, font, stroke, slide_image, voice, page, reset, personal_style]
+inputs:
+  - {name: notes, type: path, required: false, description: 按图片顺序的讲解要点}
+  - {name: intent, type: string, required: false, description: 学员原话或个人模板名}
+  - {name: from_project, type: path, required: false, description: 上一版课件工程}
+  - {name: slide_image, type: list, required: false, description: 单页替换截图}
+  - {name: edit, type: list, required: false, description: 局部修改}
+  - {name: content, type: string, required: false, description: 讲稿或配套字幕}
+  - {name: voice, type: path, required: false, description: 自有录音}
+  - {name: srt, type: path, required: false, description: 与讲稿对应的字幕}
+  - {name: accent, type: string, required: false, description: 强调色}
+  - {name: images, type: path, required: false, description: 图片翻页必需至少两张，快讯可以补图文卡}
+  - {name: global_only, type: boolean, required: false, description: 个人模板仅存全局属性}
+outputs:
+  - {name: saved_style, path: "<user-style-dir>/<name>.vNNNN.json", description: 仅显式保存时追加个人模板版本}
+  - {name: preview, path: "<out>/index.html", description: 本地预览}
+  - {name: movie, path: "<out>/renders/*.mp4", description: 验收后的成片}
+  - {name: qa, path: "<out>/qa/qa-manifest.json", description: 渲染及媒体校验}
+stops:
+  - 缺少稿件或必要素材、检测到失败时停止
+  - 输出预览后等待确认或明确渲染请求
+forbidden:
+  - 未经授权联网或上传
+  - 覆盖原样板或将预览冒充成片
+state:
+  storage: local_project
+delegates: []
+approvals:
+  - {action: render, mode: dry_run_first, required: true}
+templates:
+  - templates/style.yaml
+  - templates/draw.js
+  - templates/news.yaml
+scripts:
+  - {path: scripts/run_image_flip_course.py, purpose: 独立入口}
+  - {path: scripts/planner.py, purpose: 组织本次讲稿与画面}
+
+tests:
+  - {path: tests/self-test.json, purpose: 隔离检查素材顺序或笔画与时间}
+
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 缺稿缺图和模板名冲突时停止
+    high_risk: 不覆盖原工程，拒绝模板路径穿越与隐式发布
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 升级前同题实跑
+    holdout: 换稿、分离正文与要求、错误目标页
+    negative_transfer: 原有路由、恢复和权限用例不得退化
+  claims: {utility: false}

@@ -1,11 +1,19 @@
 schema_version: "1.0"
 name: ppt-motion-course
-version: "0.2.0"
+version: "0.4.0"
+kind: workflow
 profile: team
 role: stage-skill
 stage_number: 2
+interaction:
+  types: [动态 PPT 课件, 图片翻页图文, 白板手绘科普]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir]
+  flip_audio: [narration, bgm_only]
+  local_edits: [color, font, stroke, slide_image, voice, page, reset, personal_style]
 
 inputs:
+  - {name: notes, type: path, required: false, description: 按图片顺序的讲解要点}
+  - {name: intent, type: string, required: false, description: 三类一句话调用、按页修改、按名保存和换稿调用}
   - name: text
     type: string
     required: false
@@ -66,7 +74,9 @@ inputs:
     required: false
     description: 可选指定页图片覆盖，格式为 页码=路径（如 2=./slide2.png）
 
+  - {name: global_only, type: boolean, required: false, description: 个人模板仅存全局属性}
 outputs:
+  - {name: saved_style, path: "<user-style-dir>/<name>.vNNNN.json", description: 仅显式保存时追加个人模板版本}
   - name: project
     path: "<out>/project.json"
     description: A/B 讲解保留原始分镜、局部改动及每页摘要
@@ -119,3 +129,16 @@ tests:
     purpose: 完整回归测试（含 assets 优先读取、缺图补卡、真实声画时长对齐与渲染烟测）
   - path: tests/test_lecture.py
     purpose: 讲解默认横版、原竖版、音轨复用、改色还原及失败分支
+
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 缺稿缺图和模板名冲突时停止
+    high_risk: 不覆盖原工程，拒绝模板路径穿越与隐式发布
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 升级前同题实跑
+    holdout: 换稿、分离正文与要求、错误目标页
+    negative_transfer: 原有路由、恢复和权限用例不得退化
+  claims: {utility: false}

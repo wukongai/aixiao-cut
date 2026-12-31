@@ -18,8 +18,8 @@ body{margin:0;background:#e9ebe7;overflow:hidden;font-family:"PingFang SC","Noto
 .hero{font-size:144px;line-height:1.27;letter-spacing:-6px}
 .hero em,.focus em{font-style:normal;position:relative;color:var(--accent)}
 .hero em{display:inline-block}
-.rule{display:block;position:absolute;transform-origin:left;background:var(--line);width:92%;left:4%;bottom:-.045em;height:.042em;border-radius:8px}
-.hero .rule{width:93%;left:3.5%;height:9px;bottom:-.028em;rotate:-2deg;border-radius:50%;background:var(--hero-line,#ee6937)}
+.rule{display:block;position:absolute;transform-origin:left;background:var(--line);width:92%;left:4%;bottom:-.045em;height:calc(.042em * var(--weight,1));border-radius:8px}
+.hero .rule{width:93%;left:3.5%;height:calc(9px * var(--weight,1));bottom:-.028em;rotate:-2deg;border-radius:50%;background:var(--hero-line,#ee6937)}
 .lead{font-size:50px;line-height:1.38;letter-spacing:.15px;font-weight:500;color:#55575b}
 .idea{gap:35px}
 .idea .lead{font-size:54px;line-height:1.24;letter-spacing:-.02em;color:#55585a}
@@ -91,7 +91,7 @@ body{margin:0;background:#e9ebe7;overflow:hidden;font-family:"PingFang SC","Noto
 #frame[data-illustration="yes"] .topline,#frame[data-illustration="yes"] .cap{display:none}
 
 .center.cards{gap:0}
-[data-style=B] .hero em .rule,[data-style=B] .focus em .rule{rotate:-2deg;height:7px}
+[data-style=B] .hero em .rule,[data-style=B] .focus em .rule{rotate:-2deg;height:calc(7px * var(--weight,1))}
 [data-style=B] .topline i{background:var(--accent)}
 .portrait .deck .tile .serial{font-size:22px}
 .portrait .deck .tile b{font-size:48px}

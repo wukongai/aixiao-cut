@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "tests": [
+    {
+      "id": "independent-planner",
+      "script": "tests/self_test_check.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ]
+    },
+    {
+      "id": "preview-plan",
+      "script": "scripts/planner.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "parts"
+      ]
+    },
+    {
+      "id": "solo-entry",
+      "script": "scripts/run_image_flip_course.py",
+      "stdin": "tests/request.json",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "parts"
+      ]
+    }
+  ]
+}

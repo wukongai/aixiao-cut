@@ -136,6 +136,9 @@ def resolve_template(
     query = re.sub(r"[\s`【】《》「」“”]", "", query).removesuffix("模板")
     if not query:
         raise ValueError("请提供风格名")
+    if not skill and query in {"白板手绘科普风","热点新闻图文快讯风"}:
+        owner = "whiteboard-explainer" if query=="白板手绘科普风" else "image-flip-course"
+        candidates = [c for c in candidates if c.skill == owner] or candidates
     for exact in (True, False):
         hits = []
         for spec in candidates:

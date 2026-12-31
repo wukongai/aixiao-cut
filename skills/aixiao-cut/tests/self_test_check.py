@@ -20,7 +20,7 @@ def main() -> int:
     r4 = route_intent("")
 
     assert r1["status"] == "matched" and r1["matched_skill"] == "text-motion-card"
-    assert r2["status"] == "matched" and r2["matched_skill"] == "ppt-motion-course"
+    assert r2["status"] == "matched" and r2["matched_skill"] == "whiteboard-explainer"
     assert r3["status"] == "out_of_scope"
     assert r4["status"] == "needs_input"
 
@@ -37,11 +37,17 @@ def main() -> int:
     assert route_intent("水墨风格分镜蒸馏")["matched_skill"] == "video-case-auditor"
     assert route_intent("story-book-motion 和 ppt-motion-course")["status"] == "needs_input"
 
-    count=20
+    for head,owner in [('代码微课','ppt-motion-course'),('图片翻页课件','image-flip-course'),('白板手绘科普','whiteboard-explainer')]:
+        hit=route_intent(head+'：如何发布到抖音，如何用水墨代码动画。')
+        assert hit['matched_skill']==owner and hit['manuscript'].startswith('如何发布')
+    assert route_intent("保存成我的专属风格，以后照这个出")["status"]=="needs_input"
+    assert route_intent("用 ppt-motion-course 的图片翻页课件，纯配乐快讯：请用白板解释。")["audio_mode"]=="bgm_only"
+    assert route_intent("图片翻页课件，配音讲解，纯配乐快讯：这段内容。")["status"]=="needs_input"
+    count=26
     for msg,expected in [('把【纳瓦尔宝典】做成纯文字动效','text-motion-card'),
                          ('把【开营介绍】做成 PPT 课程讲解','ppt-motion-course'),
                          ('给【去年夏天】这条视频审片','video-case-auditor'),
-                         ('用【白板手绘科普风】做 PPT 课程讲解','ppt-motion-course')]:
+                         ('用【白板手绘科普风】做 PPT 课程讲解','whiteboard-explainer')]:
         assert route_intent(msg)['matched_skill']==expected
         count+=1
     for code, name in zip('ABCDE', ['治愈水彩绘本','国风新中式水墨','黑白极简心理漫画','水墨代码动画','黑白心理漫画代码动画']):

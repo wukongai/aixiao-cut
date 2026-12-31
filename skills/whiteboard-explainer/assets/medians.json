@@ -1,0 +1,16 @@
+{
+  "notice": "2026-12-31 aixiao-cut: extracted and combined medians only from hanzi-writer-data 2.0.1 (Make Me a Hanzi, Arphic). Modifications remain under the Arphic Public License. See ARPHICPL.TXT. No warranty.",
+  "files": [
+    "ink-0.json",
+    "ink-1.json",
+    "ink-2.json",
+    "ink-3.json",
+    "ink-4.json",
+    "ink-5.json",
+    "ink-6.json",
+    "ink-7.json",
+    "ink-8.json",
+    "ink-9.json"
+  ],
+  "count": 9574
+}

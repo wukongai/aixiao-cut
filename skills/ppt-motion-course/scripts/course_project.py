@@ -7,7 +7,8 @@ import re
 import shutil
 from pathlib import Path
 
-from course_edits import apply_edits
+from engine.course_edits import apply_edits
+from engine.course_presets import track, page_values
 from course_render import digest, render_course, write_player
 from course_timing import read_srt, split_copy, srt_content, timeline
 
@@ -99,14 +100,14 @@ def put_image(path, out):
     return dest.relative_to(out).as_posix()
 
 
-def read_project(source, out, render):
+def read_project(source, out, render, replace_voice=False):
     project = json.loads((source/"project.json").read_text(encoding="utf8"))
     if project.get("schema") != "ppt-motion-course/v2":
         raise ValueError("请传入本版 Skill 生成的项目目录")
     base = project["base"]
-    if render and not project.get("narration_hash"):
+    if render and not replace_voice and not project.get("narration_hash"):
         raise ValueError("分镜草案不含音轨，请用原参数加 --render 首次出片")
-    if project.get("narration_hash"):
+    if not replace_voice and project.get("narration_hash"):
         file = source/"narration.m4a"
         if file.is_symlink() or digest(file) != project["narration_hash"]:
             raise ValueError("保存的讲解音轨被改动，请核对原工程")
@@ -181,19 +182,30 @@ def notes(out, base, edits):
     (out/"subtitles.srt").write_text(srt_content(base["cues"]), encoding="utf8")
 
 
-def run(*, out_dir, render, from_project, edits, reset, overrides, get_template, style, **args):
+def run(*, out_dir, render, from_project, edits, reset, overrides, get_template, style, preset=None, **args):
     out = out_dir.expanduser().resolve()
     src = from_project.expanduser().resolve() if from_project else None
-    if out == src or (out.exists() and any(out.iterdir())):
+    if (src and out.is_relative_to(src)) or (out.exists() and any(out.iterdir())):
         raise ValueError("为保留原样板，请指定新的空输出目录")
     out.mkdir(parents=True, exist_ok=True)
     prev = {}
     if src:
         if any(args.get(k) is not None and args.get(k) != "" for k in
-               ("raw_text", "storyboard", "voice_file", "assets_dir", "srt", "avatar", "title", "scale", "fps")) or style:
+               ("raw_text", "storyboard", "assets_dir", "avatar", "title", "scale", "fps")) or style:
             raise ValueError("修改已有项目时请用 --edit 指定变化，保留原配音和时间轴")
-        prev = read_project(src, out, render)
+        prev = read_project(src, out, render, bool(args.get("voice_file")))
         base = copy.deepcopy(prev["base"])
+        if args.get("srt") and not args.get("voice_file"):
+            raise ValueError("请同时提供新录音")
+        if args.get("voice_file"):
+            words=[c["text"] for c in base["cues"]]
+            subs=read_srt(args["srt"]) if args.get("srt") else []
+            if subs and [c["text"] for c in subs]!=words:
+                raise ValueError("新录音的字幕请与原稿逐句对齐")
+            base["cues"],base["duration"],base["audio_alignment"]=timeline(
+                words,subs,args["voice_file"],render,out,args["tts"],args["concat"])
+            base.pop("track",None)
+            base.pop("track_duration",None)
         if args.get("aspect"):
             base["aspect"] = args["aspect"]
         template = get_template(base["style"])
@@ -203,7 +215,15 @@ def run(*, out_dir, render, from_project, edits, reset, overrides, get_template,
     if base["aspect"] not in ("16:9", "9:16") or not 1<=base["fps"]<=60 or not .1<=base["scale"]<=2:
         raise ValueError("请检查画幅、帧率和缩放比例")
     bind_timing(base)
-    changes = apply_edits(base, prev.get("edits", {}), edits, reset)
+    before=prev.get("edits",{})
+    look=prev.get("look") or (preset or {}).get("look")
+    if preset:
+        before=page_values(look,len(base["pages"]))
+    if not look and before:
+        look=track(None,[(int(page),k,v) for page,row in before.items() for k,v in row.items()],"A")
+    history=[]
+    changes=apply_edits(base,before,edits,reset,history=history)
+    look=track(look,history,"A",reset)
     for n, path in overrides.items():
         if not 1<=n<=len(base["pages"]):
             raise ValueError(f"第 {n} 页不存在")
@@ -220,7 +240,7 @@ def run(*, out_dir, render, from_project, edits, reset, overrides, get_template,
                   project=str(out/"project.json"))
     if render:
         result.update(render_course(out, base, changes, template["id"], src, prev))
-    project = dict(schema="ppt-motion-course/v2", base=base, edits=changes, clips=result.get("clips", []),
+    project = dict(schema="ppt-motion-course/v2", base=base, edits=changes, look=look, clips=result.get("clips", []),
                    narration_hash=digest(narration) if narration.exists() else None)
     (out/"project.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), encoding="utf8")
     qa = out/"qa"/"qa-manifest.json"

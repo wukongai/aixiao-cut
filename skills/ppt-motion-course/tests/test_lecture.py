@@ -102,3 +102,10 @@ def test_measured_speech_segments_offline(tmp_path, monkeypatch):
     assert alignment["timing"] == "measured_segments"
     assert duration == pytest.approx(2.48)
     assert cues[1]["start"] == 1.24 and cues[1]["end"] == duration
+
+
+def test_edits_are_scoped_to_requested_attribute():
+    assert parse_edit("请把微课第二页划线改成蓝色") == (2,"line","#2563DB")
+    assert parse_edit("只把第三页标题改成“白板”") == (3,"title","白板")
+    assert parse_edit("只修改第三页为白板手绘") == (3,"style","B")
+    assert parse_edit("还原第三页") == (3,"reset","")

@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>课件预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b2226;overflow:hidden;display:grid;place-items:center;height:100vh}
+main{position:fixed;top:50%;left:50%;margin:0;overflow:hidden;transform-origin:center;background:#fff;
+font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans CJK SC",sans-serif}
+canvas{position:absolute;inset:0}#caption{position:absolute;color:#253544;font-weight:500;line-height:1.38;font-size:42px;width:1680px;text-align:center;bottom:69px;left:120px;text-wrap:balance}
+.vertical #caption{bottom:450px;left:82px;width:818px;font-size:40px}
+</style><main><canvas></canvas><div id="caption"></div></main>
+<script src="data.js"></script><script>
+'use strict';
+const D=window.lesson,root=document.querySelector("main"),canvas=document.querySelector("canvas"),cap=document.querySelector("#caption");
+const vertical=D.aspect==="9:16",W=vertical?1080:1920,H=vertical?1920:1080,ctx=canvas.getContext('2d');
+root.className=vertical?'vertical':'';root.style.width=W+'px';root.style.height=H+'px';canvas.width=W;canvas.height=H;
+const clamp=x=>Math.min(1,Math.max(x,0)),ease=x=>.5-.5*Math.cos(Math.PI*clamp(x));
+function appearance(page){
+ const style=D.edits?.[page+1]||{};
+ cap.style.fontFamily=D.fonts?.[style.font]||'';
+ cap.style.color=style.sub||style.ink||'';
+ root.style.setProperty('--accent',style.accent||D.accent);
+ return style;
+}
+function size(){root.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
+addEventListener('resize',size);size();
+</script><script src="draw.js"></script><script>
+const aud=D.audio?new Audio(D.audio):null;
+window.ready=async()=>{await Promise.all([...document.images].map(el=>el.decode()));await document.fonts.ready};
+window.draw=t=>{
+ ctx.clearRect(0,0,W,H);paint(t);
+ const c=D.cues.findLast(c=>t>=c.start&&t<c.end);
+ cap.textContent=c?c.text.replace(/\n/g,''):'';
+ cap.style.fontSize='';
+ while(cap.offsetHeight>(vertical?138:110)&&parseFloat(getComputedStyle(cap).fontSize)>29)
+   cap.style.fontSize=(parseFloat(getComputedStyle(cap).fontSize)-1)+'px';
+};
+window.checkLayout=()=>{
+ const b=root.getBoundingClientRect(),k=b.width/W;
+ const bad=[];
+ if(b.left<-.5 || b.right>innerWidth+.5 || b.top<-.5 || b.bottom>innerHeight+.5 ||
+    Math.abs(b.left+b.right-innerWidth)>1 || Math.abs(b.top+b.bottom-innerHeight)>1)bad.push('viewport');
+ const photo=document.querySelector('#album.photo');
+ if(photo){
+   const rect=photo.getBoundingClientRect();
+   if(Math.abs(rect.left+rect.right-b.left-b.right)>k||rect.left<b.left-1||
+     rect.right>b.right+1||rect.top<b.top+288*k-1||rect.bottom>b.top+962*k+1)bad.push('photo');
+ }
+ for(const el of document.querySelectorAll('#caption,.measure')){
+   const q=el.getBoundingClientRect(),m=vertical?[65,288,918,1498]:[40,22,1880,1058];
+   if(el.scrollWidth>el.clientWidth+2||(q.left-b.left)/k<m[0]-1||(q.top-b.top)/k<m[1]-1||
+      (q.right-b.left)/k>m[2]+1||(q.bottom-b.top)/k>m[3]+1||el===cap&&el.offsetHeight>(vertical?143:112))
+        bad.push(el.className||el.id);
+ }
+ return bad;
+};
+let playing=false,at=0,start=0;
+function tick(){if(!playing)return;at=aud?aud.currentTime:(performance.now()-start)/1000;draw(at);
+ if(at<D.duration&&!(aud&&aud.ended))requestAnimationFrame(tick);else{playing=false;at=0}}
+root.onclick=()=>{playing=!playing;if(!playing){aud?.pause();return}start=performance.now()-at*1000;
+ if(aud){aud.currentTime=at;aud.play()}tick()};
+ready().then(()=>draw(0));
+</script></html>

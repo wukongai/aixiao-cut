@@ -37,6 +37,21 @@
         "matched_skill",
         "manuscript"
       ]
+    },
+    {
+      "id": "mg-choices",
+      "script": "scripts/mg_routes.py",
+      "stdin": "tests/mg-request.txt",
+      "expected_exit": 0,
+      "stdout_contains": [
+        "mg-data-explainer",
+        "商业浅白财经风"
+      ],
+      "stdout_json_keys": [
+        "style_code",
+        "manuscript",
+        "matched_skill"
+      ]
     }
   ]
 }

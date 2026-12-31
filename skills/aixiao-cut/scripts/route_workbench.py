@@ -15,6 +15,7 @@ if (kit / 'engine/course_presets.py').is_file():
     sys.path.insert(0, str(kit))
 
 from course_routes import select_course, split_course, SAVE, TYPES
+from mg_routes import route_mg, mg_alias
 from story_routing import choose, separate, scene_question
 
 STORY_STYLES = json.loads(Path(__file__).with_name('story-styles.json').read_text(encoding='utf-8'))
@@ -85,13 +86,17 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer"],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer"],
         }
 
     command, content = split_course(text)
     story_head, story_text = separate_request(text)
     is_story = bool(story_text and (choose(story_head, STORY_STYLES).get("scene_type")
                     or re.search(r"story-book-motion|第\s*(?:0?3|三)\s*关",story_head,re.I)))
+    if not is_story or 'mg-data-explainer' in story_head.lower() or mg_alias(story_head):
+        mg = route_mg(text,from_project,OUT_OF_SCOPE_KEYWORDS)
+        if mg is not None:
+            return mg
     course = None if is_story else select_course(text)
     non_course = any(term in command.lower() for term in
                      ("story-book-motion", "video-case-auditor", "text-motion-card", "实操录屏", "操作录屏",
@@ -117,7 +122,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
                 from engine.course_presets import read_project, author
                 owner=author(read_project(Path(from_project)))
             except (ImportError, OSError, ValueError, TypeError, AttributeError):
-                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02 关课件工程")
+                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02 或 04 关工程")
             return dict(status="matched", matched_skill=owner, scene_name=TYPES[owner], stage="第 02 关",
                         edit=text, manuscript="", next_step="沿用所选工程处理原话，不修改套件。")
         if re.search(SAVE,command) and not course:
@@ -182,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
-    parser.add_argument("--from-project",type=Path,help="第 02 关已有课件，按原类型处理后续操作")
+    parser.add_argument("--from-project",type=Path,help="第 02 或 04 关已有工程，按原类型处理后续操作")
     args = parser.parse_args(argv)
 
     intent = args.intent

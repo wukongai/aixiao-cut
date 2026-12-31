@@ -1,12 +1,12 @@
 ---
 name: aixiao-cut
-version: "0.4.0"
+version: "0.5.0"
 author: aixiao-cut
 display_name: 爱小智剪
 display_name_en: Aixiao Cut
 description_zh: 按制作方式分流到剪辑工作台各子 Skill。
 description_en: Route editing requests to independent video authors and preview the local installation.
-description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。当用户要一次性安装剪辑工作台、查看已注册的关卡剪辑 Skill 与风格模板、按视频形态路由到对应子 Skill（如第 01 关纯文字动效 text-motion-card、第 02 关代码微课、图片翻页或白板讲解、第 03 关 story-book-motion 的静态插画运镜或代码动画），或在工作台里批量编排多关短视频时使用。不用于修改训练营教学大纲、搜集公域博主案例、自动向外部平台发文，或修改私有视频工厂源码。
+description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skill。当用户要一次性安装剪辑工作台、查看已注册的关卡剪辑 Skill 与风格模板、按视频形态路由到对应子 Skill（如第 01 关纯文字动效 text-motion-card、第 02 关代码微课、图片翻页或白板讲解、第 03 关 story-book-motion 的静态插画运镜或代码动画、第 04 关 MG 数据图表或原理解说 mg-data-explainer），或在工作台里批量编排多关短视频时使用。不用于修改训练营教学大纲、搜集公域博主案例、自动向外部平台发文，或修改私有视频工厂源码。
 ---
 
 # aixiao-cut（爱小智剪 · AI 自动剪辑工作台总控）
@@ -53,6 +53,11 @@ description: aixiao-cut（爱小智剪 · AI 自动剪辑工作台）总控 Skil
 只说类型就沿用上文相容的画风，没有则用该类型默认画风，直接进分镜。只说已有画风名也能选中相应类型。制作要求里明确让主体自己动时，按相同画风切到代码动画。故事和台词中的动作不参与选择。类型不明只问谁在动。有冲突只问冲突项。
 
 [总控入口](scripts/route_workbench.py)兼容旧称。国风新中式水墨和黑白极简心理漫画走四图运镜。点名水墨代码动画或黑白心理漫画代码动画走 Canvas。画风名只用于匹配，不作为并列类型展示。
+
+### 第 04 关按内容选动效
+
+说「用 mg-data-explainer 的科技深黑数据风，把这段数据做成视频」并给文案即可。数据画风也可选商业浅白财经风。想把过程画出来就说原理解说科普风。简称 MG 也可接画风或类型。只说 MG 又没有选定工程、画风或类型时，先确认做动态图表还是原理解说。按[第 04 关路由](scripts/mg_routes.py)识别制作要求，正文中出现的其他风格名只作内容。
+将整句、已有工程和素材交给同级 mg-data-explainer。由该入口根据新数据编排图表或按因果编排图形，安排配音、宽竖屏切换和个人风格。未安装时先提示缺口。只改一幕时沿用原工程，保留其余内容。缺少数据或出处时先核对，禁止补造数值。
 
 ## 标准工作流
 

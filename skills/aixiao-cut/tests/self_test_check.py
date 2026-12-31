@@ -43,7 +43,25 @@ def main() -> int:
     assert route_intent("保存成我的专属风格，以后照这个出")["status"]=="needs_input"
     assert route_intent("用 ppt-motion-course 的图片翻页课件，纯配乐快讯：请用白板解释。")["audio_mode"]=="bgm_only"
     assert route_intent("图片翻页课件，配音讲解，纯配乐快讯：这段内容。")["status"]=="needs_input"
-    count=26
+    for key,style in zip('ABC',('科技深黑数据风','商业浅白财经风','原理解说科普风')):
+        line='用水墨代码动画做一张 PPT，推布丁。'
+        result=route_intent('用 mg-data-explainer 的【'+style+'】，把下面内容做成视频：'+line)
+        assert result['matched_skill']=='mg-data-explainer' and result['style_code']==key
+        assert result['manuscript']==line
+    assert route_intent('用 mg-data-explainer 和 story-book-motion：这段。')['status']=='needs_input'
+    assert route_intent('科技深黑数据风，推布丁：原文。')['status']=='out_of_scope'
+    assert route_intent('用原理解说科普风做视频')['status']=='needs_input'
+    assert route_intent('用图片翻页课件：原理解说科普风。')['matched_skill']=='image-flip-course'
+    assert route_intent("科技深黑数据风，16:9：2020 年 10。")['manuscript']=='2020 年 10。'
+    assert route_intent("用 mg-data-explainer 的【未知风格】：2020 年 10。")['status']=='needs_input'
+    assert route_intent("用 mg-data-explainer 的科技深黑数据风【第 02 关，原理解说科普风】")['style_code']=='A'
+    assert route_intent("审核视频里的动态图表")['matched_skill']=='video-case-auditor'
+    for shot in ('水墨+她在课堂看到了商业浅白财经风。','代码动画+她请老师讲解原理科普。'):
+        assert route_intent(shot)['matched_skill']=='story-book-motion'
+    assert route_intent("用 mg-data-explainer 的未知风格：2020 年 10。")['status']=='needs_input'
+    for msg in ('用水墨，故事是她在课堂看到了商业浅白财经风。','代码动画，故事里她请老师讲解原理科普。'):
+        assert route_intent(msg)['matched_skill']=='story-book-motion'
+    count=42
     for msg,expected in [('把【纳瓦尔宝典】做成纯文字动效','text-motion-card'),
                          ('把【开营介绍】做成 PPT 课程讲解','ppt-motion-course'),
                          ('给【去年夏天】这条视频审片','video-case-auditor'),

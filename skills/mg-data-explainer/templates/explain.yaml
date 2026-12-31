@@ -1,0 +1,50 @@
+{
+  "id": "mg-explain",
+  "skill": "mg-data-explainer",
+  "category": "mg-data",
+  "style_code": "C",
+  "display_name": "原理解说科普风",
+  "aliases": [
+    "原理解说",
+    "原理科普",
+    "趣味扁平图标",
+    "趣味图标",
+    "原理动画"
+  ],
+  "family": "explain",
+  "scene_type": "explain",
+  "rhythm": "连续讲解按实测语音对齐",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": "9:16",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#fff7e6",
+    "ink": "#192b44",
+    "muted": "#53617a",
+    "accent": "#c64d25",
+    "gold": "#145e77",
+    "colors": [
+      "#5294d6",
+      "#38ad9e",
+      "#edaa43",
+      "#8474be",
+      "#fb8551"
+    ]
+  },
+  "typography": {
+    "font": "PingFang SC",
+    "caption": 48
+  },
+  "audio": {
+    "mode": "narration",
+    "music": false
+  }
+}

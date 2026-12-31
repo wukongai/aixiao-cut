@@ -1,0 +1,48 @@
+{
+  "id": "mg-midnight",
+  "skill": "mg-data-explainer",
+  "category": "mg-data",
+  "style_code": "A",
+  "display_name": "科技深黑数据风",
+  "aliases": [
+    "科技深黑",
+    "深黑数据",
+    "深色数据风"
+  ],
+  "family": "midnight",
+  "scene_type": "chart",
+  "rhythm": "连续讲解按实测语音对齐",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": "9:16",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#091625",
+    "ink": "#fff8ec",
+    "muted": "#a7bdd2",
+    "accent": "#ff513b",
+    "gold": "#ffcb77",
+    "colors": [
+      "#68cafa",
+      "#75daca",
+      "#acacff",
+      "#e6bc75",
+      "#62d6a2"
+    ]
+  },
+  "typography": {
+    "font": "PingFang SC",
+    "caption": 48
+  },
+  "audio": {
+    "mode": "narration",
+    "music": false
+  }
+}

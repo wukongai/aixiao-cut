@@ -1,0 +1,31 @@
+{
+  "A": {
+    "aliases": [
+      "科技深黑",
+      "深黑数据",
+      "深色数据风"
+    ],
+    "display_name": "科技深黑数据风",
+    "scene_type": "chart"
+  },
+  "B": {
+    "aliases": [
+      "浅白财经",
+      "商业浅白",
+      "浅色财经风"
+    ],
+    "display_name": "商业浅白财经风",
+    "scene_type": "chart"
+  },
+  "C": {
+    "aliases": [
+      "原理解说",
+      "原理科普",
+      "趣味扁平图标",
+      "趣味图标",
+      "原理动画"
+    ],
+    "display_name": "原理解说科普风",
+    "scene_type": "explain"
+  }
+}

@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.4.0"
+version: "0.5.0"
 kind: orchestrator
 profile: team
 role: orchestrator
 
 inputs:
-  - {name: from_project, type: path, required: false, description: 按第 02 关已有工程确定编辑归属}
+  - {name: from_project, type: path, required: false, description: 按第 02 或 04 关已有工程确定编辑归属}
   - name: user_intent
     type: string
     required: true
@@ -25,6 +25,8 @@ outputs:
     description: install.sh --dry-run 预览计划或 --apply 执行结果
 
 delegates:
+  - skill: mg-data-explainer
+    when: 第 04 关动态图表与原理解说，以及该工程的修改和保存
   - skill: text-motion-card
     when: 纯文字动效视频 + 纯 BGM（第 01 关形态）
   - skill: ppt-motion-course
@@ -52,17 +54,19 @@ approvals:
     required: true
 
 scripts:
+  - {path: scripts/mg_routes.py, purpose: 第 04 关按指令区分流，保留文案}
   - {path: scripts/course_routes.py, purpose: 第 02 关三种制作方式}
   - {path: scripts/story_routing.py, purpose: 区分四图镜头运动和主体独立动作，生成场景与模板选择}
   - path: scripts/route_workbench.py
     purpose: 根据用户需求确定性路由到对应关卡子 Skill 并输出 JSON 建议
 
 templates:
+  - scripts/mg-styles.json
   - scripts/story-styles.json
 
 tests:
   - path: tests/self-test.json
-    purpose: 校验总控路由脚本对第 01/02/03 关及未知形态的确定性输出
+    purpose: 校验总控路由脚本对第 01/02/03/04 关及未知形态的确定性输出
 
 evaluation:
   score_scope: structural_readiness

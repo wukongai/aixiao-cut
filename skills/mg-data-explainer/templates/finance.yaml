@@ -1,0 +1,48 @@
+{
+  "id": "mg-finance",
+  "skill": "mg-data-explainer",
+  "category": "mg-data",
+  "style_code": "B",
+  "display_name": "商业浅白财经风",
+  "aliases": [
+    "浅白财经",
+    "商业浅白",
+    "浅色财经风"
+  ],
+  "family": "finance",
+  "scene_type": "chart",
+  "rhythm": "连续讲解按实测语音对齐",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "ratio": "9:16",
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#f6f3ea",
+    "ink": "#112d37",
+    "muted": "#405c69",
+    "accent": "#006b63",
+    "gold": "#b04823",
+    "colors": [
+      "#638ab4",
+      "#94a68a",
+      "#b3818f",
+      "#d7a464",
+      "#68828d"
+    ]
+  },
+  "typography": {
+    "font": "PingFang SC",
+    "caption": 48
+  },
+  "audio": {
+    "mode": "narration",
+    "music": false
+  }
+}

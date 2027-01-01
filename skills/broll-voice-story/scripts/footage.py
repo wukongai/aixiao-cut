@@ -142,7 +142,7 @@ def prepare(rows,can_fetch):
         if not path.exists() and row['source']=='pexels' and can_fetch:online(row,path)
         if not path.is_file():raise ValueError('缺少可用视频 '+row['id']+'，请核对本地素材或允许下载公开空镜')
         meta=inspect(path)
-        if meta['seconds']<2.45:raise ValueError('片段太短，需补一个足够长的镜头 '+path.name)
+        if meta['seconds']<(.30 if 'dissolve' in row else 2.45):raise ValueError('片段太短，需补一个足够长的镜头 '+path.name)
         sha=fingerprint(path)
         if sha in assets:raise ValueError('发现重复镜头，需补充不同视频')
         if row.get('sha256',sha)!=sha:raise ValueError('原素材发生变化，请重新关联 '+path.name)

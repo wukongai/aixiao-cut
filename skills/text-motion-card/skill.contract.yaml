@@ -1,12 +1,23 @@
 schema_version: "1.0"
 name: text-motion-card
-version: "0.3.0"
+version: "0.4.0"
 kind: atomic
 profile: team
 role: stage-skill
 stage_number: 1
 
+interaction:
+  required: [scene_type, content]
+  optional: [style_name, personal_style, music]
+  routing: [scene_type, style_name, content]
+  scene_types:
+    text: {name: 纯文字动效, styles: [暖白书单治愈风, 暗黑冲击痛点风, 极简快讯清单风]}
+  automatic: [preview, semantic_focus, motion, timing, music, safe_area, output_dir]
+  local_edits: [color, page, personal_style, reset]
 inputs:
+  - {name: direct, type: path, description: 宿主按本稿创作的语义分镜数据}
+  - {name: preset, type: string, description: 个人画风}
+  - {name: save_style, type: string, description: 将当前工程的视觉参数另存为新版本}
   - name: text
     type: string
     required: false
@@ -47,6 +58,8 @@ inputs:
     description: 可选用户自有纯音乐路径；默认按模板选用已核对指纹的本地原配乐
 
 outputs:
+  - {name: direction, path: "<out>/project.json", description: 自由分镜预检及待宿主绘制状态}
+  - {name: authored_mp4, path: "<new_folder>/film.mp4", description: 宿主绘制并经共用渲染器导出的纯配乐成片}
   - name: outline_md
     path: "<out>/OUTLINE.md"
     description: 供用户确认的分页大纲与关键词标注
@@ -66,7 +79,7 @@ outputs:
 stops:
   - 文案与原工程均为空时索要短文案
   - 目标不明确、样式不支持该部位或无法保留原稿与配乐时停止
-  - 产出分页大纲后必须停在确认点，用户确认后再执行 --render
+  - 大纲预检通过且有明确制作授权再出片。自由分镜须先由宿主审核绘制函数
   - 安全区、中文字体或禁水印校验任一不通过时阻断渲染
 
 forbidden:
@@ -84,7 +97,12 @@ templates:
   - templates/style-b-dark-impact.yaml
   - templates/style-c-minimal-list.yaml
 
+state:
+  project: 每稿独立保存原句、变化理由、音乐、镜头与绘制版本
+  presets: 按名字和版本保存本地视觉参数，排除稿件、执行代码和素材
+  rollback: 保留原工程与内置样板，重置后另存
 scripts:
+  - {path: scripts/authored.py, purpose: 验证原稿和重音、绑定画风与配乐、分离个人样式}
   - path: scripts/run_text_motion.py
     purpose: 绑定文案和模板，输出大纲、预览工程和验收清单
   - path: scripts/edits.py

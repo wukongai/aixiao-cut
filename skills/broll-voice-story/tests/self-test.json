@@ -6,8 +6,12 @@
       "script": "scripts/recording.py",
       "expected_exit": 0,
       "timeout_seconds": 30,
-      "stdout_json_keys": ["ok"],
-      "stdout_contains": ["true"]
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
     },
     {
       "id": "no-copy",
@@ -113,6 +117,19 @@
       "timeout_seconds": 30,
       "stdout_json_keys": [
         "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-shot-clock",
+      "script": "scripts/shot_clock.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "passed",
+        "isolated"
       ],
       "stdout_contains": [
         "true"

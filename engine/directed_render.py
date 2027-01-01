@@ -47,12 +47,16 @@ def stamp(t):
     return f"{m//60:02}:{m%60:02}:{ms//1000:02},{ms%1000:03}"
 
 
-def check_stats(d, stats):
+def check_stats(d, stats, *, preview=False):
     require(len(d['plan']['scenes'])==len(stats), '分镜数变化')
     for s, got in zip(d["plan"]["scenes"],stats):
         require(got["frames"],"整幕漏绘")
         require(got.get("artFrames",0)>0,"本幕只有底色或公共字幕，请检查实际绘制内容")
-        require(got["labels"] == got["frames"], "字幕丢帧")
+        if d["skill"]=="text-motion-card":
+            if not preview:
+                require(got.get('hold',0)>=8,'本页原文字数或完整停留时间不足，请检查文字动效')
+        else:
+            require(got["labels"] == got["frames"], "字幕丢帧")
         if d["skill"]==BOARD and s.get("write"):
             require(got["strokes"]>0, "本幕未执行书写")
         if d["skill"]==FLIP:
@@ -74,7 +78,7 @@ def render(doc, director, target, *, preview=False):
     looks.protect_output(out)
     out.mkdir(parents=True,exist_ok=False)
     fps=doc["fps"]
-    count=math.ceil(cuts[-1]*fps)
+    count=math.ceil(cuts[-1]*fps-1e-8)
     samples={min(count-1,round((a*.43+b*.57)*fps)):i for i,(a,b) in enumerate(zip(cuts,cuts[1:]))}
     checks=set(samples)|{0,count-1}
     if preview:
@@ -111,7 +115,7 @@ def render(doc, director, target, *, preview=False):
             require(not fail,str(fail))
         finally:
             browser.close()
-    check_stats(doc,report["stats"])
+    check_stats(doc,report["stats"],preview=preview)
     if not preview:
         require(report["artChanged"],"全片画面静止，请检查绘制时钟和动态内容")
     if not preview:
@@ -129,7 +133,9 @@ def render(doc, director, target, *, preview=False):
     (out/"captions.srt").write_text("\n".join(f"{i+1}\n{stamp(cuts[i])} --> {stamp(cuts[i+1])}\n{s}\n"
                                       for i,s in enumerate(plan["lines"])),encoding="utf8")
     project=dict(doc,author_sha=revision)
-    if doc["skill"] not in (BOARD,FLIP):
+    if doc["skill"]=="text-motion-card":
+        project["scene_type"]="typography"
+    elif doc["skill"] not in (BOARD,FLIP):
         project["scene_type"]="explain"
     write(out/"project.json",project)
     (out/"drawing.txt").write_text(director.javascript,encoding="utf8")

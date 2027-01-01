@@ -45,7 +45,7 @@
     "pause": 0.15,
     "beats_per_shot": 6
   },
-  "rhythm": "每镜 2.5–3 秒，随解说定长，内置鼓点每 6 拍切镜",
+  "rhythm": "依动作重音和语气转折切镜",
   "motion": 1,
   "overlap": 8,
   "prefer": [

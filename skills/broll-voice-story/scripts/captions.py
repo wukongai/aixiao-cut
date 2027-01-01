@@ -64,7 +64,7 @@ def wording(text,board):
     if any(not norm(a+b) or max(len(a),len(b))>14 or (kw and kw not in a+b) for a,b,kw in items):
         raise ValueError('单行过长或关键词不在原文，请重分句')
     return items
-def timing(items,x,marks,speed,total):
+def timing(items,x,marks,speed,total,*,end=None):
     t=len(x)/HZ; e=energy(x)
     if marks:
         a=list(marks)
@@ -84,15 +84,18 @@ def timing(items,x,marks,speed,total):
         src='estimated'
     a.append(t)
     cuts=[max(0,min(total,round(k*30/speed)))for k in a]
-    cuts[-1]=min(cuts[-1],total-1)  # Clear text before the final fade completes.
+    # End points in SRT and the compositor are exclusive. An explicit final hold
+    # may extend all the way to the last visible frame. Keep legacy auto-fade.
+    if end is not None and not 0<end<=total:raise ValueError('字幕尾点超出当前时间轴')
+    cuts[-1]=end if end is not None else min(cuts[-1],total-1)
     if any(r-l<6 for l,r in zip(cuts,cuts[1:])):raise ValueError('字幕间隔太短，请复核时间锚点')
     return cuts,src
-def srt_text(items,cuts):
+def srt_text(items,cuts,ends=None):
     def stamp(frame):
         h,ds=divmod(round(frame*1000/30),3600000)
         m,ds=divmod(ds,60000);s,ms=divmod(ds,1000)
         return f'{h:02d}:{m:02d}:{s:02d},{ms:03d}'
-    return ''.join(f'{i+1}\n{stamp(cuts[i])} --> {stamp(cuts[i+1])}\n'+
+    return ''.join(f'{i+1}\n{stamp(cuts[i])} --> {stamp(ends[i] if ends else cuts[i+1])}\n'+
                    '\n'.join(v for v in (a,b) if v)+'\n\n'for i,(a,b,_) in enumerate(items))
 def intent(items,marks,edges,board):
     hints=board.get('visuals')

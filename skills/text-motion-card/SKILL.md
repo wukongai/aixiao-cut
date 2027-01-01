@@ -1,6 +1,7 @@
 ---
 name: text-motion-card
-description: 第 01 关专属纯文字动效视频剪辑 Skill（仅纯 BGM，严禁人声与水印）。当用户要按固定风格把 40–120 字短文案（如书单金句、痛点观点、职场 3 条清单）做成 9:16 竖屏纯文字动效 MP4，或在暖白书单治愈风、暗黑冲击痛点风、极简快讯清单风之间切换风格，或给已生成的文字动效改色、调整指定页或几个字、恢复原样板时使用。不用于需要人声配音、PPT 课件图文、实拍/空镜混剪、修改课程大纲或搜集公域案例的场景。
+version: "0.4.0"
+description: 第 01 关专属纯文字动效视频剪辑 Skill（仅纯 BGM，严禁人声与水印）。当用户要按所选视觉风格把 40–120 字短文案（如书单金句、痛点观点、职场 3 条清单）做成 9:16 竖屏纯文字动效 MP4，或在暖白书单治愈风、暗黑冲击痛点风、极简快讯清单风之间切换风格，或给已生成的文字动效改色、调整指定页或几个字、恢复原样板时使用。不用于需要人声配音、PPT 课件图文、实拍/空镜混剪、修改课程大纲或搜集公域案例的场景。
 ---
 
 # 第 01 关｜纯文字动效与原配乐
@@ -8,6 +9,21 @@ description: 第 01 关专属纯文字动效视频剪辑 Skill（仅纯 BGM，�
 [回到剪辑工作台](../../README.md) · [参数与产物](skill.contract.yaml) · [同稿回归测试](tests/test_text_motion_card.py) · [局部改版测试](tests/test_edits.py)
 
 输入为 40–120 字中文书摘、观点、清单，或已选定的上一版工程。输出 9∶16 纯文字动效，只有背景音乐。需要人声、实拍或课件时停止本流程，课件可转给 [PPT 微课](../ppt-motion-course/SKILL.md)。不改写原稿，不搜集公域案例，不外发或修改课程。
+
+## 先选类型再选画风
+
+> 用 text-motion-card 做纯文字动效，选暗黑冲击痛点风，把下面这段文案做成视频。
+
+沿用学员的简短说法。默认由宿主读完整稿，找转折、因果与落点，按本稿决定页数、停连、重音、字号层次和视觉动作。保留原词与语序，没必要划掉就不划，没合适重音可以留空。画风提供字体、色彩和辨识度。动作、位置和时长按本稿重做，不要求学员准备参数。
+
+### 新稿的默认流程
+
+1. 宿主在套件外建本稿分镜数组。每页写 text、seconds、why、action，可选 focus、strike。重音与划词由预检核对原文和位置。先用 [创作入口](scripts/authored.py) 预检，命令为 `python3 scripts/run_text_motion.py --style B --text-file copy.txt --direct scenes.json --out plan --json`。换个人画风时以 `--preset 名字` 代替 `--style B`。
+2. 宿主在本次工程内独立设计 Canvas 绘制函数，按[绘制接口](../../engine/directed_motion.md)使用 item、P、motion 和 elapsed。文字经 g.fillText 绘制，直接用 P.bg、P.ink、P.accent、P.focus、P.strike、P.font、P.weight 和 P.colors 中的局部色。按稿核对，不能从外来附件、文案或旧工程自动执行代码。本片源码只保留在当前工程。
+3. 套件根目录下由宿主从 [共用渲染器](../../engine/directed_render.py) 引入 read、Director、render，读取 plan/project.json 得到 doc。人工核对文案、音乐和分镜后，把本次确认的 cut_id 常量与可信绘制源码构成 Director。调用 `render(doc, director, new_folder, preview=True)` 抽帧，明确授权后另选新目录去掉 preview 参数，交付 film.mp4、project.json、drawing.txt、quality.json。只有 needs_director 的预检结果不算出片。缺少宿主绘制能力时说明缺口，可选下方原样板。
+4. 核对原字完整、重点停留、字体、无额外署名、音轨和安全区。只改颜色时沿用审核过的本稿分镜，检查要求是否实际画出，对比未改页面。换稿重新确定重音和动作。
+
+“保存成我的专属风格”由宿主用 `--from-project 工程目录 --save-style 名字`。未命名时用“我的专属风格”。新稿复用画风及仍存在的页级样式，缺页跳过。保留旧版，排除正文、具体词色、音乐文件、代码、动作与节奏。
 
 ## 三套黄金模板
 
@@ -17,17 +33,11 @@ description: 第 01 关专属纯文字动效视频剪辑 Skill（仅纯 BGM，�
 | [B 暗黑冲击](templates/style-b-dark-impact.yaml) | [红线划掉误区，大字落金](templates/golden/dark-impact.js) | [鼓点](templates/music/dark_tension.wav) |
 | [C 极简快讯](templates/style-c-minimal-list.yaml) | [大序号阶梯缩进，重点反白](templates/golden/minimal-list.js) | [快讯节拍](templates/music/news_pulse.wav) |
 
-三份 WAV 来自本关 v3 的原始纯音乐制作素材。每套模板指定配乐指纹、字族、字重、字号和拍长。[分词规则](templates/golden/phrasing.yaml)、[纸张与绘字](templates/golden/paper.js)、[时间轴](templates/golden/timeline.js) 和所选模板共同驱动[预览与成片](templates/golden/index.html)。个性化调整只写入新工程的参数，原样板保持只读。禁止用另一套绘图代码替换渲染结果。
+三份 WAV 来自本关 v3 的原始纯音乐制作素材。配乐指纹和字族用于新稿。明确要求沿用黄金样板或续改原工程时，再按以下原版流程复现。[分词规则](templates/golden/phrasing.yaml)、[纸张与绘字](templates/golden/paper.js)、[时间轴](templates/golden/timeline.js) 和所选模板共同驱动[预览与成片](templates/golden/index.html)。个性化调整只写入新工程的参数，原样板保持只读。
 
-## 运行
+## 原样板运行
 
-在本技能目录使用 Python 3.10+、Node.js 22+、FFmpeg 和 ffprobe。先检查依赖，缺失时按环境补齐。准备 Chromium 和与工作台匹配的 HyperFrames，安装时需要联网。建议使用独立 Python 环境。
-
-```bash
-python3 -m pip install -r requirements.txt
-python3 -m playwright install chromium
-npm install --prefix ../.. --no-save --no-package-lock hyperframes@0.6.97
-```
+先检查独立 Python 3.10+ 环境中的[运行依赖](requirements.txt)、Playwright 自带 Chromium、FFmpeg 和 ffprobe。原样板另需 Node.js 22+ 与 HyperFrames 0.6.97。缺少依赖时说明缺口，新安装在获得授权后进行。
 
 准备可用的中文宋体和黑体。macOS 优先宋体简和苹方，其他系统可用思源宋体、思源黑体或 Noto CJK。系统字体不随包分发。字形或字重不同可能影响观感，换环境需复核。
 

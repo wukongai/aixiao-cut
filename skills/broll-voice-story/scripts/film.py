@@ -107,7 +107,28 @@ def readframes(path,n,push):
         dec.stdout.close()
         if dec.wait()!=0:raise ValueError('输入媒体无法完整解码')
 
+def directed_montage(shots, edges, style, tmp):
+    from shot_clock import windows
+    spans=windows(shots,edges)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        clips=list(pool.map(lambda i:conform(shots[i],spans[i][1],i,style,tmp),range(len(shots))))
+    tail=[]
+    for shot,clip,(offset,n,enter,leave) in zip(shots,clips,spans):
+        next_tail=[]
+        for j,im in enumerate(readframes(clip,n,shot['push'])):
+            if j>=n-leave:
+                next_tail.append(im)
+                continue
+            if j<enter:
+                u=ease((j+.5)/enter)
+                im=cv2.addWeighted(tail[j],1-u,im,u,0.)
+            yield offset+j,im
+        tail=next_tail
+
 def montage(shots,edges,style,tmp):
+    if 'dissolve' in shots[0]:
+        yield from directed_montage(shots,edges,style,tmp)
+        return
     overlap=style['overlap']
     if overlap%2 or overlap<2 or overlap>24:raise ValueError('过渡长度无效')
     counts=[b-a+overlap for a,b in zip(edges,edges[1:])]
@@ -129,22 +150,22 @@ def montage(shots,edges,style,tmp):
             else:yield t,im
         last=end
 
-def render(shots,edges,words,cuts,style,font,audio,tmp,target):
+def render(shots,edges,words,cuts,style,font,audio,tmp,target,ends=None):
     total=edges[-1];boxes=[];faces=font_paths(font,style['style_code'])
     # Each local caption change starts and ends at its shot boundary.
-    timeline=sorted(set(cuts+edges))
+    timeline=sorted(set(cuts+edges+(ends or [])))
     layers=[]
     for f in timeline[:-1]:
         i=int(np.searchsorted(cuts,f,side='right'))-1
         ix=int(np.searchsorted(edges,f,side='right'))
         o=style['overrides'].get(str(ix),{})
-        layers.append(generate(words[i],style,o,faces,boxes) if 0<=i<len(words) else [])
+        layers.append(generate(words[i],style,o,faces,boxes) if 0<=i<len(words) and (not ends or f<ends[i]) else [])
     # Coalesce units spanning the same style to avoid re-animating a caption at a cut.
     groups=[];starts=[];last=None
     for i,f in enumerate(timeline[:-1]):
         ix=int(np.searchsorted(edges,f,side='right'))
         o=style['overrides'].get(str(ix),{})
-        key=(int(np.searchsorted(cuts,f,side='right')),o.get('accent'),o.get('scale'))
+        key=(bool(layers[i]),int(np.searchsorted(cuts,f,side='right')),o.get('accent'),o.get('scale'))
         if key!=last:starts.append(f);groups.append(layers[i])
         last=key
     starts.append(total)

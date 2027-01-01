@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: broll-voice-story
-version: "1.0.1"
+version: "1.1.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -18,6 +18,7 @@ interaction:
 inputs:
   - {name: request, type: string, required: true, description: 学员调用原话，可选附文案；纯录音输入由本机转写，续改时读原工程}
   - {name: media, type: path, description: 本次实拍与声音目录}
+  - {name: prepare_voice, type: boolean, description: 先核对旁白、时间锚点、指纹和可用实拍}
   - {name: board, type: path, description: 宿主针对新稿提供的可选分镜、重读和时间信息}
   - {name: narration, type: path, description: 本次授权旁白}
   - {name: music, type: path, description: 可选配乐}
@@ -66,6 +67,7 @@ state:
   presets: 本机独立、按名称和版本保存样式
   rollback: 保留原工程与原样式
 scripts:
+  - {path: scripts/shot_clock.py, purpose: 将本稿切点与录音绑定，校验素材、转场和字幕退场}
   - {path: scripts/run.py, purpose: 制作预览和导出主入口}
   - {path: scripts/recording.py, purpose: 外部配音本地转写、字幕时间对齐与停顿切镜}
   - {path: scripts/broll_route.py, purpose: 按类型再选风格}

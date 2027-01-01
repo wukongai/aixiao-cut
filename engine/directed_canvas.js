@@ -8,6 +8,10 @@ async function setup({doc, photos, glyphs, fonts}) {
   const safe=[W*.06,H*.15,W*.85,H*.78], cache=new Map();
   const stats=scenes.map(()=>({frames:0,artFrames:0,strokes:0,written:{},letters:0,images:[],texts:0,labels:0}));
   const allowed=scenes.map(a=>a.write||"").join("");
+  const typecard=doc.skill==="text-motion-card";
+  let shown="",printed="";
+  const exposures=scenes.map(()=>new Map());
+  const letters=s=>Array.from(String(s).normalize('NFC').replace(/[^\p{L}\p{N}]/gu,''));
   let stat, now, edge=[W,H,W,H];
   function bounds(l,t,r,b,s){
     if(![l,t,r,b].every(Number.isFinite)||l<safe[0]||t<safe[1]||r>safe[2]||b>safe[3])
@@ -20,6 +24,15 @@ async function setup({doc, photos, glyphs, fonts}) {
     for(let a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
       for(let b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent])box.push(z.transformPoint({x:a,y:b}));
     bounds(Math.min(...box.map(p=>p.x)),Math.min(...box.map(p=>p.y)),Math.max(...box.map(p=>p.x)),Math.max(...box.map(p=>p.y)),s);
+    if(typecard){
+      // Check even small translucent marks. Readability also needs real screen size.
+      printed+=s;
+      const height=(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)*Math.hypot(z.c,z.d);
+      const width=Math.min(m.width,rest[0]??Infinity)*Math.hypot(z.a,z.b);
+      const paint=k==='fillText'?g.fillStyle:g.strokeStyle;
+      const alpha=typeof paint==='string' && paint.startsWith("rgba(")?parseFloat(paint.split(",").at(-1)):1;
+      if(g.globalAlpha*alpha>=.65 && height>=28 && width>=letters(s).length*10)shown+=s
+    }
     stat.texts++;draw(s,x,y,...rest)
   }
   const small=document.createElement('canvas');small.width=72;small.height=96;
@@ -86,7 +99,7 @@ async function setup({doc, photos, glyphs, fonts}) {
     const f=floor+blend((t-cuts[floor])/(cuts[floor+1]-cuts[floor]));
     const scene=scenes.findLastIndex(s=>floor>=s.start), item=scenes[scene];
     const start=cuts[item.start],end=cuts[scenes[scene+1]?.start??lines.length],P=palettes[scene];
-    stat=stats[scene];stat.frames++;
+    stat=stats[scene];stat.frames++;shown='';printed='';
     g.save();g.fillStyle=P.bg;g.fillRect(0,0,W,H);
     g.lineCap=g.lineJoin='round';
     const span=end-start, local=t-start, v=blend(local/span), motion=v**(1/(P.speed||1))
@@ -94,7 +107,24 @@ async function setup({doc, photos, glyphs, fonts}) {
                  item,lines,cuts,W,H,img,P,write,cache,fonts,safe});
     g.restore();
     if(stat.frames===1||i%6===0||!stat.artFrames)inspectArt();
-    g.save();caption(lines[floor],P);g.restore();
+    if(typecard){
+      const seen=letters(shown);
+      const read=exposures[scene];
+      if(letters(printed).some(c=>/\p{Script=Han}/u.test(c)&&!lines[floor].includes(c)))
+        throw Error("画面出现本页原文以外的汉字");
+      if(/watermark|preview|sample|demo|test|水印|样片/i.test(printed.replace(/\s/g,"")) && !lines[floor].includes(printed))
+        throw Error("请检查画面是否含测试字样");
+      // Count continuous readable frames per glyph occurrence, allowing sequential lines.
+      const holds=letters(lines[floor]).map((c,n)=>{
+        const ix=seen.indexOf(c),[run,old]=read.get(n)||[0,0];
+        const next=ix<0?0:run+1;
+        if(ix>=0)seen.splice(ix,1);
+        const best=Math.max(old,next);
+        read.set(n,[next,best]);
+        return best
+      });
+      stat.hold=Math.min(...holds)
+    } else {g.save();caption(lines[floor],P);g.restore()}
     return canvas.toDataURL('image/jpeg',.96).split(',')[1]
   };
   window.audit=()=>({edge,stats,artChanged})

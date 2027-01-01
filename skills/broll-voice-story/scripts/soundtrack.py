@@ -30,12 +30,12 @@ def size(total,speed,count=None):
     if frames>90*n:raise ValueError('镜头数不足')
     return frames,n,[round(frames*i/n) for i in range(n+1)]
 
-def mix(voice,music,duration,style,out,shots=None):
+def mix(voice,music,duration,style,out,shots=None,*,fixed_beats=True):
     cfg=style['audio']
     samples=round(duration*HZ)
     args=['ffmpeg','-nostdin','-n','-v','error','-i',voice]
     warp='atempo='+str(cfg['speed'])+',' if cfg['speed']!=1 else ''
-    tight=bool(music and not cfg['mute'] and cfg.get('beats_per_shot')==6 and
+    tight=bool(fixed_beats and music and not cfg['mute'] and cfg.get('beats_per_shot')==6 and
                music.resolve()==(ROOT.parent/'text-motion-card'/'templates'/'music'/'dark_tension.wav').resolve())
     bpm=None
     orig=music

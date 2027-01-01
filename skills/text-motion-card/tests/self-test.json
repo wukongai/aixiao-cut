@@ -20,6 +20,19 @@
         "passed",
         "templates_checked"
       ]
+    },
+    {
+      "id": "module-authored",
+      "script": "scripts/authored.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "passed",
+        "isolated"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
     }
   ]
 }

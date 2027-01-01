@@ -1,6 +1,6 @@
 """Local b-roll author. Preview by default, explicit apply to a NEW project only."""
 from __future__ import annotations
-import argparse,json,os,re,shutil,sys,tempfile,subprocess
+import math,argparse,json,os,re,shutil,sys,tempfile,subprocess
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from broll_route import KIT,ROOT,SKILL,TYPE,route,owner,TEMPLATES,replace_recording,only_local_footage,needs_new_voice
@@ -98,6 +98,20 @@ def create(opt):
     cache=outside(val(opt.cache) or val(prev.get('cache')) or Path.home()/'.cache/aixiao-cut/footage')
     binding=val(opt.generated) or val(prev.get('generated')) if source=='generated' else media
     rows=candidates(source,binding,cache,board.get('media',{}))
+    import shot_clock as clock
+    if prev and not opt.board and (opt.speaker or not voice or
+            (voice and prev.get('voice_sha256') and fingerprint(voice)!=prev['voice_sha256'])):
+        if not voice or opt.speaker:
+            board={}
+        else:
+            raise ValueError('原声文件有变化，请用新录音另建分镜')
+    clock.bind(board,fingerprint(voice) if voice else None)
+    classic=('sequence' not in board and (bool(prev and not opt.board and prev.get('clock','classic')=='classic')
+             or bool(re.search(r'每镜六拍|每镜6拍|固定六拍|等长切镜',head))))
+    if voice and not classic and (not generated_before or opt.voice or opt.media):
+        # A colour change should never stretch the supplied recording.
+        if not re.search('(?:语速|旁白|声音|讲得|说得|配音).{0,3}(?:慢|快|加速)',head):
+            style['audio']['speed']=prev['style']['audio']['speed'] if prev and not opt.voice and not opt.media and prev.get('clock')=='speech' else 1.
     marks=board.get('starts',[])
     if (opt.voice or opt.speaker or opt.media) and prev and not opt.board:marks=[]
     recording=None
@@ -105,43 +119,93 @@ def create(opt):
     if not voice and (not manuscript or req['recording']):
         return dict(status='needs_input',matched_skill=SKILL,reason='请关联本次解说录音或文件夹。只有音乐时，请另附解说稿或人声。')
     from recording import recognize,available
+    if not manuscript and voice and board.get('transcript') and not available():
+        raise ValueError('请提供对应原稿，或在本机核对转写')
     if not manuscript or (req['recording'] and voice and not marks and available()):
         recording=recognize(voice)
-        if not manuscript:manuscript=recording[0]
+        if not manuscript:manuscript=board.get('transcript') or recording[0]
     words=wording(manuscript,board)
     if recording:
         from recording import align
-        marks,review=align(recording,words)
+        estimated,review=align(recording,words)
+        if marks and any(abs(float(x)-y)>1.2 for x,y in zip(marks,estimated)):
+            raise ValueError('字幕起点和语音偏差超过一秒，请重新核对校字与断句')
+        marks=marks or estimated
         board['starts']=marks
+    decoded=None
     if voice:
-        length=len(recording[3])/HZ if recording else inspect(voice,'a')['seconds']
+        if inspect(voice,'a')['seconds']>441:raise ValueError('旁白过长，请先分段')
+        decoded=recording[3] if recording else read(voice)
+        length=len(decoded)/HZ
         if length>440:raise ValueError('旁白过长，请先分段')
     else:
         length=len(norm(manuscript))/style['audio']['syllables']
         marks=[]
     model_ready=all(f.exists() for f in local_engine())
     voice_name=opt.speaker or style['audio']['speaker']
-    def timeline(seconds):
-        frames,n,edges=size(seconds,style['audio']['speed'])
-        if voice and marks:
-            cuts=[int(round(m*30/style['audio']['speed'])) for m in marks]+[frames]
-            if len(cuts)!=len(words)+1:raise ValueError('字幕起点数与文案不符')
-        else:cuts=[round(frames*i/len(words)) for i in range(len(words)+1)]
-        if review and marks and style['audio'].get('beats_per_shot')!=6:
+    if not voice or (prev and (opt.voice or opt.media) and not opt.board):
+        board.pop('end',None)
+    def timeline(seconds,audio):
+        rate=style['audio']['speed']
+        if classic:frames,n,edges=size(seconds,rate)
+        else:frames=math.ceil(seconds*30/rate-1e-6)
+        if audio is not None:
+            end=clock.frame(board['end'],rate) if board.get('end') is not None else (frames if 'ends' in board else None)
+            cuts,mode=timing(words,audio,marks,rate,frames,end=end)
+        else:
+            mode='estimated'
+            cuts=[round(frames*i/len(words)) for i in range(len(words)+1)]
+        if not classic:
+            edges=clock.layout(board,cuts,frames,rate,len(rows))
+            clock.stops(board,cuts,rate)
+        elif review and marks and style['audio'].get('beats_per_shot')!=6:
             from recording import snap
             edges=snap(edges,cuts)
-        return frames,edges,cuts
-    frames,edges,cuts=timeline(length)
+        return frames,edges,cuts,mode
+    frames,edges,cuts,timing_mode=timeline(length,decoded)
     def plan(edges,cuts):
+        if 'sequence' in board:
+            chosen=clock.select(board['sequence'],rows,edges)
+            if prev and not opt.board and not opt.media:
+                original={r['path']:r['sha256'] for r in prev['shots'] if r.get('sha256')}
+                for r in chosen:
+                    if r['path'] in original:r['sha256']=original[r['path']]
+            return chosen
         if not changed and prev and len(prev['shots'])==len(edges)-1:return prev['shots']
         hints=intent(words,cuts,edges,board)
-        return arrange(hints,rows,style,manuscript if not board.get("visuals") else "")
+        picked=arrange(hints,rows,style,manuscript if not board.get("visuals") else "")
+        if not classic:
+            for i,r in enumerate(picked):
+                r['dissolve']=min(style['overlap'],(edges[i+1]-edges[i])//2*2,
+                                  (edges[i]-edges[i-1])//2*2) if i else 0
+        return picked
+    if getattr(opt,'prepare_voice',False):
+        # Reading the voice never depends on whether we have a suitable video clip yet.
+        catalog=[dict(id=r['id'],source=r['source'],available=Path(r['path']).is_file(),
+                      tags=r['tags']) for r in rows]
+        if not voice and not opt.apply:
+            return dict(status='preview',matched_skill=SKILL,recording=voice_name,lines=words,
+                        available=model_ready,estimated=True,footage=catalog)
+        if not voice:
+            if not opt.out:raise ValueError('请为新配音指定独立目录')
+            target=outside(opt.out.resolve())
+            if opt.out.is_symlink() or target.exists():raise ValueError('请另存新的配音目录')
+            target.parent.mkdir(parents=True,exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=target.parent) as td:
+                staged,marks=deliver(words,manuscript,Path(td),style['audio'],opt.speaker)
+                target.mkdir()
+                voice=target/'narration.wav'
+                shutil.copyfile(staged,voice)
+        return dict(status='voice_ready',matched_skill=SKILL,voice=str(voice),voice_sha256=fingerprint(voice),
+                    seconds=(len(decoded) if decoded is not None else len(read(voice)))/HZ,transcript=manuscript,recognition=review,
+                    captions=words,starts=marks,footage=catalog)
     if not opt.apply:
         view=plan(edges,cuts)
         return dict(status='preview',matched_skill=SKILL,scene_name=TYPE,style_name=style['display_name'],
                     style=style,shots=view,seconds=frames/30,voice=str(voice or ('离线预设 '+voice_name if model_ready else '需关联授权人声或配置本地音色')),music=str(music) if not style['audio']['mute'] else None,
                     fetch_needed=[r['id'] for r in view if not Path(r['path']).is_file()],recognition=review,
-                    caption_starts=marks if review else None)
+                    clock='classic' if classic else 'speech',edges=edges,caption_starts=marks or None,
+                    subtitle_ends=clock.stops(board,cuts,style['audio']['speed']))
     if not opt.out:raise ValueError('请指定新工程目录')
     dest=outside(opt.out.resolve())
     if dest.exists() or opt.out.is_symlink():raise ValueError('新工程目录已存在，请另存，原件已保留')
@@ -155,23 +219,23 @@ def create(opt):
             voice,marks=deliver(words,manuscript,tmp,style['audio'],opt.speaker)
         elif not marks and prev and 'starts' in board:
             board.pop('starts',None)
-        arr=read(voice);energy(arr)
+        arr=decoded if decoded is not None else read(voice)
+        energy(arr)
         if not .08<=len(arr)/HZ/len(norm(manuscript))<=1.23:raise ValueError('录音和稿件时长不符，请确认')
-        frames,edges,_=timeline(len(arr)/HZ)
-        cuts,timing_mode=timing(words,arr,marks,style['audio']['speed'],frames)
-        if board.get('end') is not None and not generated_voice and not (prev and (opt.voice or opt.media) and not opt.board):
-            end=round(float(board['end'])*30/style['audio']['speed'])
-            if not cuts[-2]+6<=end<=frames:raise ValueError('字幕尾点超出当前时间轴')
-            cuts[-1]=end
-        elif generated_voice or opt.voice or opt.media:
-            board.pop('end',None)
+        clock.bind(board,fingerprint(voice))
+        if generated_voice:
+            before=edges
+            frames,edges,cuts,timing_mode=timeline(len(arr)/HZ,arr)
+            if edges!=before:selected=None
+        ends=clock.stops(board,cuts,style['audio']['speed'])
         shots=prepare(selected if selected and len(selected)==len(edges)-1 else plan(edges,cuts),opt.fetch)
         tmpmix=tmp/'mix.wav'
-        sound=mix(voice,music,frames/30,style,tmpmix,len(edges)-1)
+        sound=mix(voice,music,frames/30,style,tmpmix,len(edges)-1,fixed_beats=classic)
         from film import render
         v=stage/'video.mp4'
-        qa=render(shots,edges,words,cuts,style,fonts,tmpmix,tmp,v)
-        (stage/'captions.srt').write_text(srt_text(words,cuts),'utf-8')
+        qa=render(shots,edges,words,cuts,style,fonts,tmpmix,tmp,v,ends=ends)
+        (stage/'captions.srt').write_text(srt_text(words,cuts,ends),'utf-8')
+        voice_digest=fingerprint(voice)
         if generated_voice:
             shutil.copyfile(voice,stage/'narration.wav')
             voice=dest/'narration.wav'
@@ -179,6 +243,7 @@ def create(opt):
         if marks:board['starts']=marks
         else:board.pop('starts',None)
         project=dict(schema=1,skill=SKILL,manuscript=manuscript,source=source,style=style,shots=shots,board=board,recognition=review,
+            clock='classic' if classic else 'speech',voice_sha256=voice_digest,subtitle_ends=ends,
             edges=edges,subtitle_frames=cuts,media=str(media or ''),cache=str(cache),voice=str(voice),
             generated=str(binding or '') if source=='generated' else '',custom_music=str(custom or ''),fonts=str(fonts or ''),
             soundtrack=sound,voice_origin='离线预设 '+voice_name if generated_voice else opt.credit or (prev.get('voice_origin','provided') if not opt.voice and not opt.media else 'provided'))
@@ -195,7 +260,7 @@ def main():
     p=argparse.ArgumentParser(description='空镜混剪解说，默认仅预览')
     for k in ('from-project','media','cache','voice','music','fonts','board','out','generated'):p.add_argument('--'+k,type=Path)
     for k in ('request','save','preset','speaker','credit'):p.add_argument('--'+k)
-    for k in ('fetch','apply','user-only'):p.add_argument('--'+k,action='store_true')
+    for k in ('fetch','apply','user-only','prepare-voice'):p.add_argument('--'+k,action='store_true')
     try:
         r=create(p.parse_args())
     except (OSError,ValueError,KeyError,ImportError,TypeError,IndexError,subprocess.SubprocessError) as exc:

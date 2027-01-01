@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import sys
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -118,11 +119,16 @@ def build_text_motion_brief(raw_text: str, template: dict[str, Any], *, title: s
         role = "hook" if idx == 0 and not numbered else "point"
         counter += int(role == "point")
         highlight, strike = extract_emphasis(clean)
+        if not strike and highlight and len(highlight)==6 and len(clauses[-1])>8 and clauses[-1].startswith(highlight):
+            highlight = ""
         for pattern in rules["emphasis"]:
             match = re.search(pattern, clauses[-1])
             if match:
                 highlight = match.group(1)
                 break
+        if not strike and len(clauses)>1 and re.match(r"^(?:是|指|就是|意味着|叫)",clauses[1]):
+            subject = re.sub(r"^(?:有一种|有一类|这种|所谓)", "", clauses[0])
+            if 2 <= len(subject) <= 7:highlight = subject
         slot = 0 if role == "hook" else counter
         times = motion["beats_sec"]
         seconds = times[slot] if slot < len(times) else motion["default_beat_sec"]
@@ -193,7 +199,7 @@ def run_pipeline(
     *, raw_text: str = "", style: str | None = None, out_dir: Path, title: str = "", align: str | None = None,
     bgm_file: Path | None = None, render: bool = False, scale: float | None = None, fps: int | None = None,
     edits=(), colors=(), from_project: Path | None = None, reset: bool = False,
-    linked: bool | None = None,
+    linked: bool | None = None, preset: str | None = None,
 ) -> dict[str, Any]:
     _require_engine()
     from engine.qa import write_qa_manifest
@@ -203,6 +209,12 @@ def run_pipeline(
     from edits import read_previous, resolve
 
     prior = previous = previous_qa = None
+    if preset:
+        if from_project or style:
+            raise ValueError("请在内置模板、个人风格和续改中选一个")
+        from authored import recall
+        prior = recall(preset)
+        style = prior["base"]
     if from_project:
         if out_dir.resolve().is_relative_to(from_project.resolve()):
             raise ValueError("请用 --out 指定新目录，保留上一版")
@@ -226,6 +238,9 @@ def run_pipeline(
         raise ValueError("文案为空，请提供原文或指定上一版")
     code = load_local_template(style if style is not None else "A")["style_code"]
     source = build_text_motion_brief(raw_text, load_local_template(code), title=title)
+    if preset:
+        from authored import trim
+        prior = trim(prior, source)
     try:
         look = resolve(code, source, prior, requests=edits, colors=colors, reset=reset, linked=linked)
     except (TypeError, AttributeError) as exc:
@@ -240,6 +255,12 @@ def run_pipeline(
             or not 1 <= fps <= 120 or not 0.25 <= scale <= 2):
         raise ValueError("帧率应在 1–120 之间，缩放比例在 0.25–2 之间")
     brief = build_text_motion_brief(raw_text, {**template, "motion": base["motion"]}, title=title)
+    if previous:
+        # A newer fallback emphasis heuristic must not restyle an old project on a colour edit.
+        for beat,old in zip(brief.beats,previous.get("beats",[])):
+            focus=old.get('highlight','')
+            if isinstance(focus,str) and focus in beat.headline:
+                beat.highlight=focus
     if previous and brief.to_dict()["beats"] != previous.get("beats"):
         raise ValueError("原工程的分页或时长有变化，已停止以免改到其他内容")
     brief.metadata["look"] = look
@@ -303,7 +324,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title", default="", help="可选视频标题")
     parser.add_argument("--align", choices=["center", "left"], help="可选覆盖对齐方式")
     parser.add_argument("--bgm", type=Path, help="可选自定义纯音乐路径")
-    parser.add_argument("--out", type=Path, required=True, help="输出目录（例如 ./demo-b）")
+    parser.add_argument("--direct", type=Path, help="宿主审核的本次原句与动效分镜，仅接收数据")
+    parser.add_argument("--save-style", help="将工程画风另存为本地个人风格")
+    parser.add_argument("--preset", help="个人风格名")
+    parser.add_argument("--out", type=Path, help="输出目录（例如 ./demo-b）")
     parser.add_argument("--render", action="store_true", help="显式确认后执行真实 MP4 渲染（默认仅 dry-run 预览）")
     parser.add_argument("--scale", type=float, help="画布缩放比例（1.0=1080x1920，0.5=540x960 快渲）")
     parser.add_argument("--fps", type=int, help="覆盖帧率（默认按模板 30fps）")
@@ -311,11 +335,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.save_style:
+            from authored import save
+            if not args.from_project or any((args.text, args.text_file, args.style, args.direct, args.edit, args.accent, args.color, args.reset, args.preset)):
+                raise ValueError("先确定本次效果，再指定 --from-project 保存")
+            print(json.dumps(dict(mode='saved',path=str(save(args.from_project,args.save_style))),ensure_ascii=False))
+            return 0
+        if not args.out:raise ValueError("请指定新目录 --out")
         raw_text = args.text_file.read_text(encoding="utf-8") if args.text_file else args.text
         if not raw_text.strip() and not args.from_project:
             raise ValueError("文案为空，请通过 --text 或 --text-file 提供 40–120 字短文案。")
+        if args.direct or (args.from_project and (args.from_project/'project.json').is_file() and not (args.from_project/'brief.json').is_file()):
+            from authored import prepare
+            print(json.dumps(prepare(args,raw_text),ensure_ascii=False))
+            return 0
         result = run_pipeline(
-            raw_text=raw_text,
+            raw_text=raw_text, preset=args.preset,
             style=args.style,
             out_dir=args.out,
             title=args.title,
@@ -327,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
             edits=args.edit, from_project=args.from_project, reset=args.reset, linked=args.gradient,
             colors=args.color + (["accent=" + args.accent] if args.accent else []),
         )
-    except (OSError, ValueError, RuntimeError, ImportError) as exc:
+    except (OSError, ValueError, RuntimeError, ImportError, KeyError, TypeError, AttributeError, subprocess.SubprocessError) as exc:
         result = {"mode": "blocked", "template_id": args.style, "passed": False,
                   "errors": [str(exc)], "mp4": None}
     if args.json:

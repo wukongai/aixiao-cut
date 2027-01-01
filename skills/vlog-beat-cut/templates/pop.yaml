@@ -51,5 +51,30 @@
       4
     ]
   },
-  "motion": "detail"
+  "motion": "detail",
+  "studio": {
+    "accent": "#E1FB35",
+    "ink": "#101316",
+    "white": "#F8F9F2",
+    "saturation": 0.2,
+    "detail_saturation": 0.32,
+    "close_fill": 0.86,
+    "wide_fill": 0.76,
+    "end_beats": 4,
+    "beats": [
+      3,
+      2,
+      2,
+      3,
+      2,
+      3,
+      2,
+      2,
+      3,
+      2,
+      3,
+      2
+    ],
+    "max_actions": 12
+  }
 }

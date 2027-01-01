@@ -22,6 +22,12 @@ TYPES=templates()
 STATUS='needs_input'
 OTHER=r'(?:ppt-motion-course|auto-screen-demo|screen-demo-edit|mg-data-explainer|story-book-motion|broll-voice-story|text-motion-card|image-flip-course|whiteboard-explainer|video-case-auditor|空镜(?:混剪)?解说|(?:按|用|跟着|根据)?(?:文稿|旁白|文案|稿件|录音|语音|口播).{0,24}(?:配画面|解说|配空镜)|配音解说|[图绘]文课件|录屏|录制实操|代码动画|纯文字动效|数据可视化图|图文快讯|代码微课|图片翻页|课件|白板手绘|原理解说|科普动画|水墨|绘本|口播精剪|第\s*(?:0?[1-6]|[一二三四五六])\s*关)'
 TRIGGER=r'开箱.{0,9}(?:裸视频|原片|随手拍).{0,20}(?:做|剪)|(?:拍|剪|找|搜).{0,10}开箱(?:裸视频|原片)|vlog-beat-cut|第\s*(?:0?7|七)\s*关|多段实拍|实拍卡点|卡点(?:快剪|短视|混剪)|(?:实拍|手机|探店|开箱|旅行|vlog|素材|随手拍|视频|片段|原片|我拍的|我拍了).{0,16}(?:鼓点|卡点|按动作|快剪)|(?:卡点|鼓点|快剪).{0,12}(?:旅行|vlog|手机|探店|开箱|实拍|视频|片段|原片|素材)|剪.{0,8}(?:vlog|随手拍)|(?:没有?素材|找|搜|补).{0,22}(?:开箱|实拍|夜景|旅行|探店).{0,16}(?:剪|做|短片|出片)|(?:没有?素材|搜(?:索)?(?:实拍|素材)?|找素材).{0,20}(?:卡点|鼓点|快剪|vlog|开箱短片)'
+ROUGH=r'高级(?:感|包装|质感)|精包装|质感大片|质感开箱|产品大片|剪精致|剪得精致|随手拍|拍得?[很太有点]*[乱碎]|粗糙|零碎|[很太又好]乱|[很太又好]碎|碎片|乱序|散乱'
+def finish_mode(head):
+    if re.search(r'普通版|原版弹窗|基础版|普通弹窗|(?:别|不要|不用|去掉)(?:做|加|用)?高级(?:感|包装)',head):return False
+    if re.search(ROUGH,head):return True
+    return None
+
 BLOCK=r'抓抖音|改大纲|搜公域案例|推布丁|修改video-factory|发布到|发到抖音|付费api|覆盖原件|删除原片'
 TITLE=r'(?:片头(?:主)?标题|标题|片名)(?:请)?(?:改成|改为|换成|换为|写成|用|叫|为|写|是)?\s*[：:]?\s*'
 
@@ -81,7 +87,7 @@ def route(text,project=None):
         return None
     pick=[k for k,t in TYPES.items() if t['display_name'] in head or any(w in head for w in t['aliases'])]
     strong=any(t['display_name'] in head for t in TYPES.values())
-    fired=bool(re.search(TRIGGER,lower))
+    fired=bool(re.search(TRIGGER,lower) or ('开箱' in head and re.search(ROUGH,head) and re.search('剪|处理|快切|出片|做成|包装',head)))
     if not (owner or fired or strong):return None
     if not explicit and not owner and re.search(r'^(?:做|用|选)?(?:水墨|绘本|MG|白板|纯文字)[+＋]',head,re.I):return None
     if re.search(BLOCK,lower):return dict(status='out_of_scope',matched_skill=None,reason='只做本地快剪，不覆盖或外发。')
@@ -99,11 +105,12 @@ def route(text,project=None):
     from intake import topic_info,restrictions
     if not title and not owner:
         title=topic_info(head,'')[0]
-    return dict(status='matched',matched_skill=NAME,source_policy=restrictions(head),stage='第 07 关',scene_type='footage',
+    finish=finish_mode(head) if code=='C' and not personal else None
+    return dict(status='matched',packaging='studio' if finish else 'standard' if finish is False else None,matched_skill=NAME,source_policy=restrictions(head),stage='第 07 关',scene_type='footage',
                 scene_name='实拍卡点快剪',style_code=code if not personal else 'personal',
                 style_name=personal[1] if personal else TYPES[code]['display_name'],explicit_style=bool(pick),
                 manuscript=title,command=head,edit=owner,
-                next_step='优先本次实拍，调用备料检查。缺镜头按许可和主题补齐，有禁网要求只用本地。')
+                next_step='先核对原片和动作，按高级包装出片。' if finish else '优先本次实拍，调用备料检查。缺镜头按许可和主题补齐，有禁网要求只用本地。')
 
 
 if __name__=='__main__':

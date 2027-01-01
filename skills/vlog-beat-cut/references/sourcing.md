@@ -8,7 +8,7 @@
 
 - 续改走原工程。本轮指定目录或附件优先，不能在指定文件尚未找到时当作零素材。只准使用本地时禁用任何网络。对话里有限制但路由未识别时也必须执行限制。
 - 先运行 `python3 -B scripts/run.py --prepare --intent "$request" --media "$own" --out "$prep"`。没片省略 media。题名未给且脚本不能推断时，宿主从场景或原片归纳短标题，通过 `--topic` 传入并供后续步骤复用。无法确定主题才追问。宿主先看原片判断内容，绝不把无关镜头算作可用。目录混杂时在工程独立收集相关副本，保留原顺序。
-- [备料检查](../scripts/intake.py)按文件名选取至多八个有效原片。五至八段够用，不联网。零段按主题找实拍，高燃默认十二段不同机位，其余默认八段。一般有一至四段只补到五段。连续开箱先用 survey 核对不同动作，足够时直接走[开箱选镜](production.md#开箱选镜)，不执行检索。返回 review_actions 为 true 时，先用入选原片看样，能剪则直接按动作剪。确实拍不够且未禁网，才在原备料参数上加 `--actions-short`，只搜缺少的动作。禁网仍生效。同一原片不同动作可取不交叠的区间。重复、损坏、无稳段的原片不计。缺口按镜头数计算。检查 request.json 的 local、rejected、required 和 status。
+- [备料检查](../scripts/intake.py)按文件名选取至多八个有效原片，[开箱高级包装](studio.md)可选至多十二个。五至八段够用，不联网。零段按主题找实拍，高燃默认十二段不同机位，其余默认八段。一般有一至四段只补到五段。连续开箱先用 survey 核对不同动作，足够时直接走[开箱选镜](production.md#开箱选镜)，不执行检索。返回 review_actions 为 true 时，先用入选原片看样，能剪则直接按动作剪。确实拍不够且未禁网，才在原备料参数上加 `--actions-short`，只搜缺少的动作。禁网仍生效。同一原片不同动作可取不交叠的区间。重复、损坏、无稳段的原片不计。缺口按镜头数计算。检查 request.json 的 local、rejected、required 和 status。
 - local_ready 直接用原目录。若有 stage_local，用 `python3 -B scripts/stock.py --stage-local --request "$prep/request.json" --media "$own" --out "$clips"` 单独收好有效副本。之后直接看样。needs_input 停下核对缺口，绝不绕过只用本地要求。
 
 ## 2 宿主执行搜索

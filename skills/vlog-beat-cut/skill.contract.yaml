@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: vlog-beat-cut
-version: "1.1.0"
+version: "1.2.0"
 profile: production
 kind: workflow
 stage_number: 7
@@ -11,7 +11,7 @@ interaction:
   optional: [style_name, footage, personal_style, ambient_sound, feature_notes, source_policy, public_scene]
   scene_types:
     footage: {name: 实拍卡点快剪, styles: [高燃强鼓点卡点风, 日系胶片治愈风, 好物种草弹窗风]}
-  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection, local_audit, host_search_if_needed, source_receipt, visual_deduplication, product_framing]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection, local_audit, host_search_if_needed, source_receipt, visual_deduplication, product_framing, host_action_review, action_order, subject_tracking, beat_foley, product_freeze]
   local_edits: [color, scene_speed, voice, personal_style, mix, title, per_shot_look]
   limits: {voice: original_audio_gain_only, scene_speed: global_beat_spacing, captions: titles_and_visible_features}
   defaults: {aspect: "9:16", output_dir: new_project, original_sound: 0}
@@ -53,6 +53,10 @@ state:
   rollback: 还原首次设置后产生新版本
   library: 用户库只写样式白名单
 scripts:
+  - {path: scripts/studio_plan.py, purpose: 开箱动作排序、择优和定格来源}
+  - {path: scripts/studio_optics.py, purpose: 产品特征追踪、明暗修正和实物分离}
+  - {path: scripts/studio_graphics.py, purpose: 自适应标题、标签与定格构图}
+  - {path: scripts/studio.py, purpose: 竖屏合成和动作拟音}
   - {path: scripts/intake.py, purpose: 原片优先、有效性检查与隐私过滤}
   - {path: scripts/search.mjs, purpose: 仅限缺口的宿主公开搜索工具适配器}
   - {path: scripts/stock.py, purpose: 检索结果筛选、许可与候选看样}

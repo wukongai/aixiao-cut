@@ -19,7 +19,8 @@ def safe_name(name):
 
 
 def validate(s):
-    if not isinstance(s,dict) or set(s)!=set(standard('A')) or s['base'] not in TYPES:raise ValueError('风格版本不匹配。')
+    if not isinstance(s,dict) or set(s)-{'pack'}!=set(standard('A')) or s['base'] not in TYPES:raise ValueError('风格版本不匹配。')
+    if 'pack' in s and (s['base']!='C' or s['pack']!='studio'):raise ValueError('高级包装仅用于开箱种草。')
     if s['pace'] not in (-1,0,1) or not 0<=s['room']<=1 or not -18<=s['music']<=3 or not -35<=s['warm']<=35:raise ValueError('个人风格参数超出边界。')
     if not isinstance(s['shots'],dict):raise ValueError('请检查分镜风格。')
     for ix,meta in s['shots'].items():
@@ -67,12 +68,21 @@ def decide(route,project,library):
     elif fresh:prefs=standard(code)
     else:prefs=deepcopy(project['style'])
     before=deepcopy(prefs)
+    if route.get('packaging') and single and route.get('packaging')!=prefs.get('pack','standard'):
+        raise ValueError('高级包装按整片启用，单镜可以调整配色。')
+    if route.get('packaging')=='studio':prefs['pack']='studio'
+    if route.get('packaging')=='standard':prefs.pop('pack',None)
+    if project and project['style'].get('pack') and not prefs.get('pack') and project.get('action_edit'):
+        raise ValueError('高级包装已按产品动作重排。切换到普通剪辑时请宿主沿用原片另建工程，并按普通风格重新看样。')
     if single:
         n=NUMS.index(single[1]) if single[1] in NUMS else int(single[1])
         if n<1 or n>(len(project['timeline']) if project else 16):raise ValueError('当前成片没有这个镜头。')
         if re.search(r'节奏|环境|原声|配乐|BGM|音量|加快|慢一点|快一点',head,re.I):
             raise ValueError('本版单镜支持调色与样式，节奏及混音按整片处理，请确认范围。')
-        if '恢复原样' in head:prefs['shots'].pop(str(n),None)
+        if '恢复原样' in head:
+            saved=project['initial']['style']['shots'].get(str(n)) if project else None
+            if saved:prefs['shots'][str(n)]=deepcopy(saved)
+            else:prefs['shots'].pop(str(n),None)
         else:
             scope=prefs['shots'].setdefault(str(n),{})
             if route['explicit_style']:scope['look']=code

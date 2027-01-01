@@ -132,6 +132,19 @@
       "stdout_contains": [
         "true"
       ]
+    },
+    {
+      "id": "studio-rough",
+      "script": "tests/studio_check.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases_checked"
+      ],
+      "timeout_seconds": 30,
+      "stdout_contains": [
+        "true"
+      ]
     }
   ]
 }

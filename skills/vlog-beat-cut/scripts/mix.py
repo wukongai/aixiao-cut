@@ -44,17 +44,20 @@ def musicbed(settings,frames):
     return bed
 
 
-def mux(folder,out,shots,files,infos,prefs,warnings):
+def mux(folder,out,shots,files,infos,prefs,warnings,credit=''):
     frames=sum(k['frames'] for k in shots)
     n=frames*SPF
     bed=musicbed(prefs,frames)
     bed*=min(7,.16/max(1.e-5,float(np.sqrt((bed**2).mean()))))
     bed*=10**(prefs['music']/20)
+    if prefs.get('pack')=='studio':
+        from studio import foley
+        foley(bed,shots,SR)
     mixed=[]
     if prefs['room']:
         for i,s in enumerate(shots):
             f=s['file']
-            if not infos[f]['audio']:continue
+            if 'freeze_of' in s or not infos[f]['audio']:continue
             pos=s['at']*SPF;length=s['frames']*SPF
             amb=decoded(files[f],s['start'],length)
             if np.abs(amb).max()<.001:continue
@@ -62,7 +65,7 @@ def mux(folder,out,shots,files,infos,prefs,warnings):
             bed[pos:pos+length]+=prefs['room']*amb
             mixed.append(i+1)
         if not mixed:warnings.append('这批实拍没有可用的同期声，仅保留背景音乐。')
-        elif len(mixed)<len(shots):warnings.append('部分原片静音，仅混入有声镜头。')
+        elif len(mixed)<sum('freeze_of' not in s for s in shots):warnings.append('部分原片静音，仅混入有声镜头。')
     limit=max(1,float(np.max(np.abs(bed)))/.87)
     track=folder/'mix.raw'
     (bed/limit).astype('<f4').tofile(track)
@@ -73,7 +76,7 @@ def mux(folder,out,shots,files,infos,prefs,warnings):
                             for i,shot in enumerate(shots)),encoding='ascii')
     sp.run([*FF,'-f','concat','-safe','1','-i',str(edit),'-f','f32le','-ar',str(SR),'-ac','2','-i',str(track),
         '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','224k','-map_metadata','-1',
-        '-t',str(frames/FPS),'-movflags','+faststart','-n',str(out)],timeout=100,check=True)
+        *(['-metadata','comment='+credit] if credit else []),'-t',str(frames/FPS),'-movflags','+faststart','-n',str(out)],timeout=100,check=True)
     return dict(original_sound=mixed,source_pct=round(prefs['room']*100),music_gain_db=prefs['music'],
                 peak=round(float(np.max(abs(bed/limit))),4),samples=n)
 

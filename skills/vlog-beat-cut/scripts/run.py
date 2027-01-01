@@ -96,6 +96,9 @@ def build(args):
     if prev and [q['sha'] for q in prev['media']]!=[q['sha'] for q in data]:
         raise ValueError('源素材已变。请用原素材继续，或按个人风格新建项目。')
     notes=read(args.notes,32000) if args.notes else (prev['notes'] if prev else {})
+    from studio_plan import unpack
+    product,notes=unpack(notes)
+    if prev and not args.notes:product=prev.get('product',{})
     notes=note_map(notes,data)
     prefs=config['style']
     legacy=bool(prev and 'camera_policy' not in prev)
@@ -103,23 +106,32 @@ def build(args):
     from intake import hands_only
     hands=bool(hands_only(req['command']) or (origins or {}).get('hands_only') or (prev or {}).get('hands_only'))
     raw=any('actions' in row for row in notes.values())
-    if len(files)<5 and not raw:raise ValueError('开箱原片较少，请标明不同的真实动作或先补足镜头。')
+    studio=prefs.get('pack')=='studio'
+    if len(files)<5 and not raw and not studio:raise ValueError('开箱原片较少，请标明不同的真实动作或先补足镜头。')
     if prev and raw!=bool(prev.get('action_edit')):raise ValueError('请保持原工程的动作分段方式，改编另开新项目。')
-    try:shots=action_edit(data,notes,prefs,hands) if raw else editlist(data,prefs,notes,legacy=legacy)
+    if studio:
+        from studio_plan import plan
+        from studio_graphics import typography
+        shots,report=plan(files,data,notes,prefs,hands)
+        texts=typography(shots,product,config['title'],args.font)
+    try:
+        if not studio:shots=action_edit(data,notes,prefs,hands) if raw else editlist(data,prefs,notes,legacy=legacy)
     except ValueError as err:
         if raw or prev or origins or '标签' in str(err):raise
         from intake import discover
         plan=discover(req,media,prefs,args.keyword,args.count)
         if plan['required']:return plan
         raise
-    if not legacy:
+    if not legacy and not studio:
         if hands and not raw and prefs['base']!='C' and not all(notes.get(x['name'],{}).get('hands_checked') is True for x in data):
             raise ValueError('只拍手需复核全部时段，排除人物和倒影。')
         if not raw:inspect_edit(data,shots,notes,prefs,hands)
         distinct(files,shots,origins,prefs['base'])
-    texts=[];seen=set()
+    if not studio:texts=[]
+    seen=set()
     for i,s in enumerate(shots):
         if hands:s['hands_only']=True
+        if studio:continue
         repeat=s['label'] in seen
         if raw and i and s['label'] and not repeat:s['tag_no']=len(seen)+1
         a=art(s,i,config['title'],args.font,repeat)
@@ -128,18 +140,21 @@ def build(args):
         texts.append(a)
     frames=sum(s['frames'] for s in shots)
     warnings=[]
-    if prefs['room'] and not any(q['audio'] for q in data):
+    if prefs['room'] and not any(data[s['file']]['audio'] for s in shots):
         if args.apply and not args.music_only_if_silent:
             raise ValueError('原片没有同期声。请确认仅用配乐，或提供带现场声的原片。')
         warnings.append('所选实拍均为静音。')
     initial=prev['initial'] if prev else deepcopy(config)
-    info=dict(skill=NAME,version='1.1.0',title=config['title'],style=prefs,
+    info=dict(skill=NAME,version='1.2.0',title=config['title'],style=prefs,
               style_name=TYPES[prefs['base']]['display_name'],initial=initial,
               media=[{k:v for k,v in x.items() if k!='features'} for x in data],notes=notes,
               timeline=shots,seconds=frames/FPS,frames=frames,warnings=warnings)
     if raw:info['action_edit']=True
     if hands:info['hands_only']=True
     if not legacy:info['camera_policy']='distinct-actions' if raw else 'one-cut-per-clip'
+    if studio:
+        info.update(studio=report,camera_policy='observed-actions')
+    if product:info['product']=product
     if origins:info['origins']=origins
     if not args.apply:return dict(status='preview',**info)
     if not out:raise ValueError('需要新的本地工程目录。')
@@ -149,10 +164,13 @@ def build(args):
         for transfer in set(x['hdr'] for x in data):cube(transfer,folder)
         def part(i):
             s=shots[i];f=s['file']
+            if studio:
+                from studio import render as finish
+                return finish(files[f],data[f],s,i,folder,texts[i],i==len(shots)-2)
             return render(files[f],data[f],s,i,folder,texts[i])
         with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(part,range(len(shots))))
         stage=folder/'output.mp4'
-        mix=mux(folder,stage,shots,files,data,prefs,warnings)
+        mix=mux(folder,stage,shots,files,data,prefs,warnings,product.get('credit',''))
         qc=check(stage,frames)
         if any(digest(file)!=row['sha'] for file,row in zip(files,data)):raise ValueError('导出期间素材变动，请重试。')
         qc.update(dict(video_sha=digest(stage),sound=mix,all_ink_safe=True,frames=frames))

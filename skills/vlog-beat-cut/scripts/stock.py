@@ -25,7 +25,10 @@ def request(f,stage=False):
     p=read(f)
     check(p['key']==plan_id({k:v for k,v in p.items() if k!='key'}),'备料请求已变化，请重新检查。')
     if stage:
-        check(p['status']=='local_ready' and not p['required'] and (1 if p.get('review_actions') and p['base']=='C' else 5)<=len(p['local'])<=8,'仅可整理已够用的原片。')
+        cap=12 if p.get('pack')=='studio' and p['base']=='C' else 8
+        minimum=1 if p.get('review_actions') and p['base']=='C' else 5
+        check(p['status']=='local_ready' and not p['required'] and
+              minimum<=len(p['local'])==p['target']<=cap,'仅可整理已够用的原片。')
         return p
     check(not p['local_only'] and p['status']=='needs_search' and p['required']>0 and p['queries'],'本次不允许搜片或已不需要补片。')
     return p

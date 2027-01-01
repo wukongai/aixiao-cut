@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: auto-screen-demo
-version: "1.0.0"
+version: "1.1.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -58,6 +58,10 @@ state:
   rollback: 从原工程恢复，新稿缺失的步骤跳过
 scripts:
   - {path: scripts/run.py, purpose: 预检、预览、渲染、修改和保存样式}
+  - {path: scripts/lesson.py, purpose: 从操作目标准备真实网页预览并按步骤安排讲解}
+  - {path: scripts/local_voice.py, purpose: 使用本机已安装预设音色连续讲解并检查分句}
+  - {path: scripts/guest_window.py, purpose: 由获准的宿主在虚拟机内读取指定练习窗口的帧}
+  - {path: scripts/desktop.py, purpose: 验证窗口轨迹与操作结果并遮挡指定区域}
   - {path: scripts/trace.py, purpose: 检验真实动作和帧序列}
   - {path: scripts/capture.cjs, purpose: 预检操作并采集真实网页轨迹}
 templates:

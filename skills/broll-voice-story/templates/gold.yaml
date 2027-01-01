@@ -1,0 +1,55 @@
+{
+  "id": "broll-gold",
+  "skill": "broll-voice-story",
+  "category": "空镜混剪解说",
+  "scene_type": "broll",
+  "style_code": "B",
+  "display_name": "黑金认知观点风",
+  "aliases": [
+    "黑金认知",
+    "黑金观点",
+    "黑金风"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#FFD674",
+    "ink": "#FFFCF4",
+    "grade": "黑金",
+    "warmth": 0
+  },
+  "typography": {
+    "layout": "左对齐金线",
+    "small": 60,
+    "large": 99
+  },
+  "audio": {
+    "mode": "voice+bgm",
+    "tone": "普通话，短句利落，沉着坚定。",
+    "music": "news_pulse.wav",
+    "lufs": -27,
+    "speed": 1.116,
+    "duck": true,
+    "speaker": "Dylan",
+    "syllables": 4.55,
+    "pause": 0.19
+  },
+  "rhythm": "每镜 2.5–3 秒",
+  "motion": 1.12,
+  "overlap": 4,
+  "prefer": [
+    "速度",
+    "时间",
+    "工业",
+    "特写",
+    "暗调"
+  ]
+}

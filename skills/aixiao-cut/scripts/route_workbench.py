@@ -41,6 +41,23 @@ def vlog_entry(text, project, header):
     return missing if trigger else None
 
 
+def broll_entry(text, project, header):
+    if any(w in header for w in OUT_OF_SCOPE_KEYWORDS + ROUTE_RULES[-1]['keywords']):
+        return None
+    path=kit/'skills'/'broll-voice-story'/'scripts'
+    if (path/'broll_route.py').is_file():
+        if str(path) not in sys.path:
+            sys.path.insert(0,str(path))
+        from broll_route import route, split_request
+        # Existing modes can introduce content with + or a comma. Don't route on that text.
+        if len(header)<len(split_request(text)[0]) and not route(header,project):
+            return None
+        return route(text,project)
+    if 'broll-voice-story' in re.split(r'[：:\n]',text,maxsplit=1)[0].lower():
+        return dict(status='needs_input',matched_skill=None,reason='空镜混剪解说未安装，请检查套件入口。')
+    return None
+
+
 ROUTE_RULES = [
     {
         "skill": "text-motion-card",
@@ -107,7 +124,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo","vlog-beat-cut"],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo","broll-voice-story","vlog-beat-cut"],
         }
 
     command, content = split_course(text)
@@ -120,6 +137,9 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
     vlog=vlog_entry(text,from_project,narrow)
     if vlog is not None:
         return vlog
+    broll=broll_entry(text,from_project,narrow)
+    if broll is not None:
+        return broll
     if (from_project and not any(w in narrow for w in OUT_OF_SCOPE_KEYWORDS + ROUTE_RULES[-1]['keywords'])
             and re.search(r'(?:改为|改成|切到|换成|转为).{0,6}(?:录制实操|已有录屏精剪|全自动录屏)',narrow)):
         target=route_screen(narrow.replace('录制实操','自动录屏'))
@@ -176,7 +196,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
                 from engine.course_presets import read_project, author
                 owner=author(read_project(Path(from_project)))
             except (ImportError, OSError, ValueError, TypeError, AttributeError):
-                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02、04、05 或 07 关工程")
+                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02、04、05、06 或 07 关工程")
             return dict(status="matched", matched_skill=owner, scene_name=TYPES[owner], stage="第 02 关",
                         edit=text, manuscript="", next_step="沿用所选工程处理原话，不修改套件。")
         if re.search(SAVE,command) and not course:
@@ -241,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
-    parser.add_argument("--from-project",type=Path,help="第 02、04、05 或 07 关已有工程，按原类型处理后续操作")
+    parser.add_argument("--from-project",type=Path,help="第 02、04、05、06 或 07 关已有工程，按原类型处理后续操作")
     args = parser.parse_args(argv)
 
     intent = args.intent

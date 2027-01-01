@@ -1,6 +1,6 @@
 ---
 name: screen-demo-edit
-version: "1.0.0"
+version: "1.1.0"
 description: 第 05 关已有录屏精剪。用户有录好的操作视频、希望去停顿、保留原声、放大关键操作或将录屏包装成教程时使用。没有原片、要从头操作录制时用 auto-screen-demo。 也可接着修改当前工程、保存个人风格。不用于外发、付费或写入原件。
 ---
 
@@ -18,11 +18,11 @@ description: 第 05 关已有录屏精剪。用户有录好的操作视频、希
 
 ## 宿主执行步骤
 
-1. 从完整 aixiao-cut 运行 [制作入口](scripts/run.py)。传入原话 --intent，预检返回下一步，不直接出片。确认有 Python 的 screen 依赖组、FFmpeg、ffprobe 和中文字体。只在套件外创建新的私有目录。
-2. 用 --source 传入原片。检查画面、声音和隐私区域。默认保留原音轨，优先采用配套 --captions 字幕，缺失就使用本机 whisper-cli 和已安装的中文转写模型。必要时用 --model 指定模型。复核人名、软件名与按钮名。
-3. 核查实际画面和语音停顿。默认按约 0.8 秒静音阈值剪切，切口两侧各留约 0.2 秒。静默操作需保留时由宿主在 --plan 中提供 protect 区间。无声原片先说明情况，再使用已获准且对齐的 --narration 补讲，明确标注后配。
-4. 自动从局部变化寻找焦点。宿主核对预览，在频繁滚动、字幕干扰或操作不明显时按原片补镜头。--plan 对应本地文件，title 是标题，steps 依次写原片 start 秒数、label 短说明、box 归一化左上右下坐标，可给 span 和 zoom。protect 使用原片秒数对。不要给无关动作加点击。
-5. 先 --preview --out 新预览目录，核对 review.jpg、字幕切口、字号、重点与讲解。用户确认的样板可按其授权继续。用同样输入 --render --out 新成片目录，核查 video.mp4、captions.srt、project.json、timeline.json 和 check.json。抽看首、中、尾及高亮，实听讲解，核查画面没有私人数据。失败不交付半成品。
+1. 从完整套件运行[制作入口](scripts/run.py)，传 --intent 原话并检查 --source 文件或文件夹。只问缺少的素材，多条原片时确认要剪哪条。检查 screen 依赖组、FFmpeg、ffprobe 和中文字体。只在套件外创建新的私有工程。
+2. 默认保留原音，优先 --captions 传与原片匹配的字幕。原片无声要明确说明，可用授权的 --narration 补讲，标明后配讲解。采用约 0.8 秒静音阈值，切口两端各留约 0.2 秒。静默操作要保留时由 Codex 在 --plan 补 protect 原片秒数区间。
+3. 用 --preview --out 新目录。缺字幕时使用本机 whisper-cli 和已安装的中文模型，按保留音频转写后映射回原片，必要时 --model 指定。对照 mix.wav 和原画面复听所有句子，尤其是 review.json 中的可疑词、同音字、按钮名和漏句。由 Codex 将 source-review.srt 的校对副本用 --captions 载入重新预览，保留原片时间轴。review_first 表示还要校对，不能声称已导出。
+4. 安装有中英文数据的 Tesseract 时，取同时间画面中和讲解唯一匹配的文字定位。位置不明就保留全景。只有画面变化时轻推，不添加猜测的点击。检查 review.jpg，必要时用 --plan 补镜头，steps 每步写原片 start 秒数、label、归一化 box 左上右下坐标，可给 span 和 zoom。
+5. 确认预览后从 --from-project 核对过的目录 --intent 导出成片 --render --out 新目录。核查 video.mp4、captions.srt、project.json、timeline.json 和 check.json。抽看切口与高亮，标明保留原声或后配讲解。
 
 ## 风格和修改
 

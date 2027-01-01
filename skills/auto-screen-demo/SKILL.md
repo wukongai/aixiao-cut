@@ -1,7 +1,7 @@
 ---
 name: auto-screen-demo
-version: "1.0.0"
-description: 第 05 关AI 全自动录屏。用户只有要演示的操作目标，想从零录屏、自动操作网页或询问录教程要准备什么时使用。拆步骤，真录制，核对结果，配音并加同步字幕。已有视频只想剪时用 screen-demo-edit。 也可接着修改当前工程、保存个人风格。不用于外发、付费或写入原件。
+version: "1.1.0"
+description: 第 05 关AI 全自动录屏。用户只有要演示的操作目标，想从零录屏、自动操作网页或询问录教程要准备什么时使用。Codex 可按网址和步骤采集公开网页，验收输入与结果后配讲解、同步字幕。桌面操作需获准的隔离环境。已有视频只想剪时用 screen-demo-edit。 也可接着修改当前工程、保存个人风格。不用于外发、付费或写入原件。
 ---
 
 # AI 全自动录屏
@@ -18,11 +18,11 @@ description: 第 05 关AI 全自动录屏。用户只有要演示的操作目标
 
 ## 宿主执行步骤
 
-1. 从完整 aixiao-cut 运行 [制作入口](scripts/run.py)。传入原话 --intent，预检返回下一步，不直接出片。确认有 Python 的 screen 依赖组、FFmpeg、ffprobe 和中文字体。只在套件外创建新的私有目录。
-2. 宿主自行拆出起点、操作和可验证结果。先检查真实控件。只操作获准的隔离环境。按所在环境规定获取界面锁，结束或报错立即释放。内置采集器只录公开 HTTPS 网页，需 Node、Playwright 及自带 Chromium。桌面软件只能使用已授权的宿主录制适配器，缺少能力就明确告知。不能用仿制界面冒充实录。
-3. 按[采集约定](references/capture.md)编写动作单。从隔离环境运行 node scripts/capture.cjs --preview 动作单，核对目标、演示数据和副作用，再 --record 动作单 新采集目录。核对输入和最终结果，保存真实帧。将目录传给 --take。
-4. 宿主为每个动作准备一句自然的讲解，讲清原因、判断方法和需要留意的地方。--plan 传入包含 title 和 steps 的本地文件，每步用 label、tip 和 say 写短标题、提示、旁白。用本地语音逐步合成并对齐，或用 --narration 传已授权旁白，配套 --captions 和每步 start 秒数或 cue 字幕序号。操作与声音数量或结果不符就停下检查。
-5. 先 --preview --out 新预览目录，核对 review.jpg、字幕切口、字号、重点与讲解。用户确认的样板可按其授权继续。用同样输入 --render --out 新成片目录，核查 video.mp4、captions.srt、project.json、timeline.json 和 check.json。抽看首、中、尾及高亮，实听讲解，核查画面没有私人数据。失败不交付半成品。
+1. 运行 [制作入口](scripts/run.py)，用 --intent 原话预检。学员只说软件或网址、想完成的操作，可选风格。先检查是否已获准录制、演示内容是否公开、是否有完整套件、screen 依赖组、中文字体、FFmpeg 和 ffprobe。只在套件外生成新的私有工程。
+2. 网页需要 Node、Playwright 和其自带的 Chromium。目标清楚且 prepared 为真时，按原话加 --preview --out 新目录。会真实输入、核对结果、录制、配讲解。适合 Markdown 标题和加粗练习，以及逐步说明的输入、追加、点按钮和检查可见文字。复杂网页返回 prepare_capture 且 prepared 为假时，由 Codex 检查真实控件并按[采集约定](references/capture.md)补齐 --plan 后继续，学员无需写动作单。
+3. 收到 needs_desktop 时先检查隔离的授权桌面、专用练习窗口和录屏权限。遵守所在环境的独占锁和权限要求。仅由授权宿主在客体操作。无法确认窗口或验证结果时停下。不得改用主机桌面或仿制界面。已有桌面实录须说明来源，不能声称本次重录。
+4. 每一步对准正在讲的控件，说清做法、理由或易错处。优先用已装的本地预设人声，缺少时走可用系统声音。接受有权使用的旁白及时间标记。先听 mix.wav，核对 review.jpg、captions.srt 和 verification.json，检查口吻、画面隐私、点按位置与最终结果。给学员看预览并等待确认。
+5. 确认后用 --from-project 预览目录 --intent 导出成片 --render --out 新目录，复用该次录屏和讲解。核查 video.mp4、字幕、project.json、timeline.json 和 check.json，抽看首、中、尾及放大区域。录屏或声音已变就重新预览，不能用半成品代替成片。
 
 ## 风格和修改
 

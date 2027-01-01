@@ -150,6 +150,12 @@ def main() -> int:
         result=route_intent('帮我录屏后剪好，科技深色风'+sep+body)
         assert result['matched_skill']=='auto-screen-demo' and result['manuscript']==body
     count+=24
+    item=route_intent('用 broll-voice-story 的黑金认知观点风做空镜混剪解说：如何做录屏操作。')
+    if (SKILL_DIR.parent/'broll-voice-story/scripts/broll_route.py').exists():
+        assert item['matched_skill']=='broll-voice-story' and item['manuscript']=='如何做录屏操作。'
+    else:
+        assert item['status']=='needs_input' and '未安装' in item['reason']
+    assert route_intent('把开箱视频剪成卡点 Vlog').get('matched_skill')!='broll-voice-story'
     for cmd,owner in [('国风新中式水墨+她把实拍剪成卡点短视频。','story-book-motion'),
                       ('水墨，故事里她在剪卡点 Vlog。','story-book-motion'),
                       ('用 MG 做原理解说科普动画+什么是实拍卡点？','mg-data-explainer')]:
@@ -165,6 +171,7 @@ def main() -> int:
         else:
             assert r['status']=='needs_input' and '入口' in r['reason']
         count+=1
+    count+=2
     print(
         json.dumps(
             {

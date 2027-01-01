@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: screen-demo-edit
-version: "1.0.0"
+version: "1.1.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -50,6 +50,7 @@ state:
   rollback: 从原工程恢复，新稿缺失的步骤跳过
 scripts:
   - {path: scripts/run.py, purpose: 预检、预览、渲染、修改和保存样式}
+  - {path: scripts/evidence.py, purpose: 对齐保留音频与可见控件，标记需复听的片段}
   - {path: scripts/timeline.py, purpose: 为原声、字幕和镜头生成同一时间轴}
 templates:
   - templates/paper.yaml

@@ -20,7 +20,7 @@ def check(obj):
         end=until
     frames=obj.get('frames',[])
     moves=obj.get('moves',[])
-    ok(len(frames)>=2*len(steps) and moves,'缺少连续画面或光标')
+    ok(len(frames)>=2*len(steps) and (moves or obj.get('kind') in ('desktop-archive','desktop-window')),'缺少连续画面或光标')
     for track in [frames,moves]:
         last=0
         for row in track:

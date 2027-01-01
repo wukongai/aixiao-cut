@@ -1,0 +1,58 @@
+{
+  "id": "broll-teal",
+  "skill": "broll-voice-story",
+  "category": "空镜混剪解说",
+  "scene_type": "broll",
+  "style_code": "A",
+  "display_name": "青橙电影商业风",
+  "aliases": [
+    "青橙电影",
+    "青橙商业",
+    "青橙风",
+    "电影商业风",
+    "青橙商业风"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#FFCC75",
+    "ink": "#FFFDF7",
+    "grade": "电影",
+    "warmth": 0
+  },
+  "typography": {
+    "layout": "双行留白",
+    "small": 61,
+    "large": 95
+  },
+  "audio": {
+    "mode": "voice+bgm",
+    "tone": "普通话，用轻快有力的语气和朋友分享一个实用方法，口齿清晰自然。",
+    "music": "dark_tension.wav",
+    "lufs": -22.6,
+    "speed": 1,
+    "duck": true,
+    "speaker": "Serena",
+    "syllables": 5.06,
+    "pause": 0.15,
+    "beats_per_shot": 6
+  },
+  "rhythm": "每镜 2.5–3 秒，随解说定长，内置鼓点每 6 拍切镜",
+  "motion": 1,
+  "overlap": 8,
+  "prefer": [
+    "城市",
+    "职场",
+    "夜景",
+    "机械",
+    "光线"
+  ]
+}

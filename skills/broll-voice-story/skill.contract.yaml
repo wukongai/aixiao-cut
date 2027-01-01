@@ -1,0 +1,98 @@
+schema_version: "1.0"
+name: broll-voice-story
+version: "1.0.1"
+profile: production
+kind: workflow
+role: stage-skill
+stage_number: 6
+interaction:
+  required: [scene_type, content]
+  optional: [style_name, footage, personal_style, narration, music]
+  routing: [scene_type, style_name, content]
+  infer_from: narration_and_footage
+  automatic: [preview, footage, music, tone, timing, audio, captions, aspect, safe_area, output_dir]
+  local_edits: [color, scene_speed, voice, personal_style, music, subtitles]
+  scene_types:
+    broll: {name: 空镜混剪解说, styles: [青橙电影商业风, 黑金认知观点风, 温暖治愈散文风]}
+  defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
+inputs:
+  - {name: request, type: string, required: true, description: 学员调用原话，可选附文案；纯录音输入由本机转写，续改时读原工程}
+  - {name: media, type: path, description: 本次实拍与声音目录}
+  - {name: board, type: path, description: 宿主针对新稿提供的可选分镜、重读和时间信息}
+  - {name: narration, type: path, description: 本次授权旁白}
+  - {name: music, type: path, description: 可选配乐}
+  - {name: from_project, type: path, description: 已有同类工程}
+  - {name: out, type: path, description: 新工程目录}
+outputs:
+  - {name: preview, type: json, description: 镜头、音乐、风格与缺口}
+  - {name: project, type: path, description: 本地视频、字幕、来源、工程、质检结果}
+  - {name: preset, type: path, description: 独立的版本化个人样式}
+stops:
+  - 缺少录音与文案、缺少所需识别或配音条件、音画不匹配
+  - 素材不可用、缺授权、字体不支持或手机安全区不通过
+  - 索引不匹配时请宿主补足合规高清片段
+providers:
+  - name: local-media
+    description: 本地渲染和离线语音识别。不使用凭证。环境只接收本地模型与个人风格目录、离线开关，不输出环境内容。
+    classification: personal_local_byok
+    credential_sources: [env]
+    secrets_outside_skill_dir: true
+    dry_run_no_remote_side_effects: true
+    apply_requires_explicit_user_approval: true
+    network_allowlist: []
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+  - name: public-footage
+    description: 可选公开实拍缓存，仅在允许时下载索引中的编号
+    dry_run_no_remote_side_effects: true
+    apply_requires_explicit_user_approval: true
+    network_allowlist: [www.pexels.com, videos.pexels.com]
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+delegates: []
+forbidden:
+  - 未授权发布、付费、覆盖原件或写入套件
+  - 伪造实拍或混用旧工程内容与个人风格
+approvals:
+  - {action: render, mode: preview_first, required: true}
+  - {action: fetch, mode: authorized_only, required: true}
+  - {action: save_style, mode: explicit_user_request, required: true}
+state:
+  project: 原片引用只用于该工程，版本分离
+  presets: 本机独立、按名称和版本保存样式
+  rollback: 保留原工程与原样式
+scripts:
+  - {path: scripts/run.py, purpose: 制作预览和导出主入口}
+  - {path: scripts/recording.py, purpose: 外部配音本地转写、字幕时间对齐与停顿切镜}
+  - {path: scripts/broll_route.py, purpose: 按类型再选风格}
+  - {path: scripts/looks.py, purpose: 自然语言微调与个人风格白名单}
+  - {path: scripts/footage.py, purpose: 选镜与素材校验}
+  - {path: scripts/captions.py, purpose: 文稿一致性与字幕时间轴}
+  - {path: scripts/soundtrack.py, purpose: 旁白时长与配乐闪避}
+  - {path: scripts/delivery.py, purpose: 拆分呼吸段并匹配语气与语速}
+  - {path: scripts/expressive.py, purpose: 可选离线中文预设配音}
+  - {path: scripts/pulse.py, purpose: 根据镜头时长编辑内置器乐节拍}
+  - {path: scripts/grade.py, purpose: 镜头曝光校正、统一调色与运动}
+  - {path: scripts/film.py, purpose: 字幕构图、安全区与交付校验}
+templates:
+  - templates/teal.yaml
+  - templates/gold.yaml
+  - templates/sunlit.yaml
+tests:
+  - {path: tests/self-test.json, purpose: 路由、缺稿、风格、保存和失败边界}
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 无合适素材或不可信旁白不得输出
+    high_risk: 个人样式不得携带私有素材、声音和原文
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 原稿对照已通过的样片
+    holdout: 换稿真实出片，重选素材与人声
+    negative_transfer: 实拍卡点和实操录屏不误入
+  claims: {utility: false}

@@ -1,0 +1,122 @@
+{
+  "schema_version": "1.0",
+  "tests": [
+    {
+      "id": "recorded-narration",
+      "script": "scripts/recording.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": ["ok"],
+      "stdout_contains": ["true"]
+    },
+    {
+      "id": "no-copy",
+      "script": "scripts/run.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "status",
+        "reason"
+      ],
+      "stdout_contains": [
+        "needs_input",
+        "解说稿"
+      ]
+    },
+    {
+      "id": "broll-contract",
+      "script": "tests/check.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases_checked"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-broll_route",
+      "script": "scripts/broll_route.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-looks",
+      "script": "scripts/looks.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-footage",
+      "script": "scripts/footage.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-grade",
+      "script": "scripts/grade.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-captions",
+      "script": "scripts/captions.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-film",
+      "script": "scripts/film.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    },
+    {
+      "id": "module-soundtrack",
+      "script": "scripts/soundtrack.py",
+      "expected_exit": 0,
+      "timeout_seconds": 30,
+      "stdout_json_keys": [
+        "ok"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
+    }
+  ]
+}

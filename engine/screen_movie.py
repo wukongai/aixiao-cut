@@ -122,13 +122,21 @@ class Footage:
 class Take:
     def __init__(self,p):
         self.root=Path(p)
+        if (self.root/'take.json').is_symlink():raise ValueError('录制轨迹不能为软链接')
         obj=json.loads((self.root/'take.json').read_text(encoding='utf8'))
         from .screen_parts import load
         self.steps=load('auto-screen-demo','trace').check(obj)
+        self.kind=obj.get('kind','legacy')
         self.moves=np.asarray(obj['moves'])
         self.clock,self.files=zip(*obj['frames'])
         self.width,self.height=obj['width'],obj['height']
         if any((self.root/k).is_symlink() or not (self.root/k).is_file() for k in set(self.files)):raise ValueError('录屏帧路径不安全或有丢帧')
+        if self.kind in ('browser','desktop-archive','desktop-window'):
+            import hashlib
+            for f in set(self.files):
+                if (self.root/f).stat().st_size>16000000:raise ValueError('实录帧尺寸异常')
+                if len(f)==28 and hashlib.sha256((self.root/f).read_bytes()).hexdigest()[:24]!=f[:-4]:
+                    raise ValueError('实录画面在预览后已发生变化')
     @lru_cache(3)
     def frame(self,name):
         f=cv2.imread(str(self.root/name))
@@ -139,8 +147,10 @@ class Take:
         a,b=row['before'],row['end']
         # The actual click precedes the resulting text and the final reading pause.
         k=min(.86,duration*.32)
-        v=float(np.interp(t,[0,k,max(k+.05,duration*.79),duration],[a,row['at'],max(row['at'],b-.2),b]))
-        point=[np.interp(v,self.moves[:,0],self.moves[:,i])/size for i,size in ((1,self.width),(2,self.height))]
+        # Spend the final beats reading the outcome, not stretching the last keystroke.
+        finish=min(duration-.04,max(k+.09,min(duration*.68,k+(b-row['at'])*1.28)))
+        v=float(np.interp(t,[0,k,finish,duration],[a,row['at'],max(row['at'],b-.2),b]))
+        point=[np.interp(v,self.moves[:,0],self.moves[:,i])/size for i,size in ((1,self.width),(2,self.height))] if self.moves.size else None
         index=max(0,bisect_right(self.clock,v)-1)
         return self.frame(self.files[index]),point,t-k if row['action'] in ('fill','click','download','type') else -1
 
@@ -292,7 +302,8 @@ class Studio:
             if self.auto and self.src.steps[j]['action'] in ('fill','type'):
                 active*=easing((local-min(1.35,length*.37))/.31)
             mark(screen,(x*z+sx,y*z+sy,r*z+sx,b*z+sy),cl,active)
-        if mouse and step.get('pointer',True):
+        # Move the pointer out of the way once the viewer can read the result.
+        if mouse and step.get('pointer',True) and (local<min(length*.55,1.53) or step.get('keep_pointer')):
             px,py=mouse[0]*W*z+sx,mouse[1]*H*z+sy
             if 0<=click<.46:
                 p=click/.46
@@ -312,8 +323,9 @@ class Studio:
         win=im[self.y:self.y+h,self.x:self.x+w]
         for part,m in self.mask:screen[part]=win[part]*(1-m)+screen[part]*m
         win[:]=screen
-        topic=step.get('label','')
-        row=step.get('tip','')
+        show=self.auto or local<float(step.get('span',3.6))
+        topic=step.get('label','') if show else ''
+        row=step.get('tip','') if show else ''
         if self.tall:
             if topic:
                 if len(self.steps)<=10 and not in_hook:

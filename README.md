@@ -63,11 +63,19 @@ bash install.sh --apply
 
 宿主在工作台的 Python 环境启用 `screen` 依赖组，检查中文字体、FFmpeg 和 ffprobe。已有视频可配套 SRT 或用本机 whisper-cli 和中文模型转写。自动录制公开网页需要隔离环境中的 Node、Playwright 与配套 Chromium。桌面软件需要另有授权的宿主实录能力。语音使用已获授权的旁白或本地中文合成。环境缺失时先说明，禁止用仿制界面代替录制。
 
+### 第 06 关先看解说，再选风格
+
+只有配音时，在本次文件夹放一份 MP3，直接说「用 broll-voice-story 的青橙电影商业风，用我文件夹里的配音 MP3 做成一条空镜混剪视频。」本机有语音识别工具和模型时，先在预览里回听人名、数字、同音字并核对选镜。缺少识别环境时，保留录音并附上对应文稿。
+
+用 [broll-voice-story](skills/broll-voice-story/SKILL.md#学员怎么说) 做空镜混剪解说。可以直接说“用 broll-voice-story 的青橙电影商业风，把下面这段文案做成空镜混剪视频”，换行贴稿。优先匹配自带实拍与录音，再补许可范围内的实景。也可换成黑金认知观点风或温暖治愈散文风，单独调色、换配乐与另存风格。
+
+用户想创作新空镜时，可以先出镜头方案，再接入已获授权的生成视频。运行端使用 Python 3.10 以上、`broll` 依赖组、FFmpeg、ffprobe 和中文字体。已启用录屏关依赖的环境可直接复用。配音优先使用已授权录音，宿主也能接入本地语音。更多内容见[素材与声音处理](skills/broll-voice-story/references/production.md)。以已经拍好的 Vlog、探店、开箱为主并按鼓点剪辑，属于实拍卡点任务。
+
 ### 第 07 关实拍卡点快剪
 
 打开含 5–8 段实拍的目录，告诉 [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md#学员怎么说) 想做实拍卡点快剪，选一种风格并给一句标题。比如“用 vlog-beat-cut 的高燃强鼓点卡点风，把文件夹里的实拍剪成卡点短视频，片头标题用【傍晚出发】”。还可以选日系胶片治愈风、好物种草弹窗风。宿主先看图确认主体和可见特征，程序按节拍选段，支持环境声、局部调色和个人风格。详见[看样与导出](skills/vlog-beat-cut/references/production.md)。
 
-运行环境使用 Python 3.10 及以上、`vlog` 依赖组、FFmpeg、ffprobe 和中文字体。可用 python3 -m pip install ".[vlog]" 安装这组 Python 依赖。首次安装早于本入口的用户需要更新本地套件。
+运行环境使用 Python 3.10 及以上、`vlog` 依赖组、FFmpeg、ffprobe 和中文字体。可用 python3 -m pip install ".[vlog]" 安装这组 Python 依赖。第 06 关环境已有同组依赖时可复用。首次安装早于本入口的用户需要更新本地套件。
 
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
@@ -101,8 +109,9 @@ aixiao-cut/
 │   │   ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
 │   │   └── tests/                     # 本关回归测试
 │   ├── screen-demo-edit/              # 第 05 关，已有录屏精剪
-│   ├── vlog-beat-cut/                 # 第 07 关，实拍卡点快剪
 │   ├── auto-screen-demo/              # 第 05 关，自动录制操作教程
+│   ├── broll-voice-story/             # 第 06 关，空镜混剪解说
+│   ├── vlog-beat-cut/                 # 第 07 关，实拍卡点快剪
 │   ├── mg-data-explainer/             # 第 04 关，动态图表和原理解说
 │   ├── story-book-motion/             # 第 03 关，静态插画运镜或代码动画
 │   └── video-case-auditor/            # 5-搜案例审片 & 第 11/12 关：爆款风格蒸馏与个人风格库
@@ -120,7 +129,7 @@ aixiao-cut/
 
 | 关号 | Skill 名称 | 视觉形态（管线分类） | 内置强反差风格 | 声音策略 | 状态 |
 |---|---|---|---|---|---|
-| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.7.0 |
+| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.9.0 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.1 |
 | 第 02 关 | [ppt-motion-course](skills/ppt-motion-course/SKILL.md) | PPT 动效课件 | 统一按类型调用、定向改页与个人模板 | 动态 PPT 默认横版讲解 | v0.4.0 |
 | 第 02 关 | [image-flip-course](skills/image-flip-course/SKILL.md) | 图片翻页课件 | 用自己的图片翻页 | 默认竖屏上图下文，配音讲解或纯配乐快讯 | v1.1.0 |
@@ -128,9 +137,9 @@ aixiao-cut/
 | 第 03 关 | `story-book-motion` | 四幕故事 | [静态插画运镜 / 代码动画](#学员怎么用)，画风可选 | 按稿选声、逐幕安排语气与停顿 | v1.4.1 |
 | 5-搜案例 / 第 11–12 关 | `video-case-auditor` | 视觉审核 + 爆款风格蒸馏 | `audit` 4 层硬门槛审片 + 3 种微升级模式（A/B/C）+ `style-library-index.json` | FFmpeg 音轨分析 + 节奏提取 | ✅ v0.1 |
 | 第 04 关 | [mg-data-explainer](skills/mg-data-explainer/SKILL.md) | 图表与原理 | 图表选深黑或浅白，原理选暖金或冰蓝 | 连贯中文讲解和字幕 | v1.1.0 |
-| 第 05 关 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) | 已有录屏精剪 | 浅白、深色、横版课程 | 优先原音轨 | v1.0.0 |
-| 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.0.0 |
-| 第 06 关 | 空镜解说 | 待发布 | — | — | ⏳ |
+| 第 05 关 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) | 已有录屏精剪 | 浅白、深色、横版课程 | 优先原音轨 | v1.1.0 |
+| 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.1.0 |
+| 第 06 关 | [broll-voice-story](skills/broll-voice-story/SKILL.md) | 空镜混剪解说 | 青橙电影商业风、黑金认知观点风、温暖治愈散文风 | 解说、配乐与同步字幕 | v1.0.1 |
 | 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.0.0 |
 | 第 08–14 关 | 逐关递增 | 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 

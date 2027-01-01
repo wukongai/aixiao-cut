@@ -67,6 +67,7 @@ def style_from(owner,text,previous=None,personal=None,raw=None):
         if doc['skill']!=owner:raise ValueError('个人风格不跨制作类型')
         v=clean(doc['style'])
     chord=_module.split_request(text)[0]
+    chord=re.sub(r'https?://[^\s，。；]+|[「“【][^」”】]*[」”】]','',chord)
     if personal:chord=chord.replace(personal.lower(),'')
     family=next((f for k,f in FAMILIES.items() if k in chord),None)
     if family:
@@ -77,7 +78,8 @@ def style_from(owner,text,previous=None,personal=None,raw=None):
     if re.search('横屏|横版|16:9',chord):v['ratio']='16:9'
     if re.search('竖屏|竖版|9:16',chord):v['ratio']='9:16'
     if re.search('紧凑|剪短停顿|少等',chord):v.update(threshold=.58,breath=.12)
-    if re.search('舒缓|多留|保留换气|松一点',chord):v.update(threshold=1.2,breath=.28)
+    if re.search('舒缓|保留换气|松一点',chord) or ('多留' in chord and not re.search('第.{1,4}步',chord)):v.update(threshold=1.2,breath=.28)
+    chord=re.sub(r'[，,](?=\s*(?:只|让|把|再|仅)*第\s*[一二三四五六七八九十\d])','；',chord)
     for part in re.split('[。；;]',chord):
         step=re.search(r'第\s*([一二三四五六七八九十]|\d+)\s*(?:个)?(?:步|镜|处|段)',part)
         k=step and (step[1] if step[1].isdigit() else str(1+'一二三四五六七八九十'.index(step[1])))
@@ -88,12 +90,12 @@ def style_from(owner,text,previous=None,personal=None,raw=None):
             target[key]=col[0] if col[0].startswith('#') else COLORS[col[0][0]]
         z=re.search(r'放大(?:到)?\s*(\d(?:\.\d+)?)\s*倍',part)
         if z:target['zoom']=float(z[1])
-        elif '再放大' in part or '放大一点' in part:target['zoom']=min(5,target.get('zoom',v['zoom'])*1.23)
+        elif '再放大' in part or '放大一点' in part or re.search('放大.{0,3}明显|推近一点',part):target['zoom']=min(5,target.get('zoom',v['zoom'])*1.23)
         if k:
             shift=re.search(r'[向往朝]([左右上下])',part)
             if shift:target['shift']=shift[1]
-            hold=re.search(r'(?:停留|多留|再停|多停|停)\s*([一二三四五六七八]|\d+(?:\.\d+)?)\s*秒',part)
-            if hold:target['hold']=float(hold[1]) if hold[1][0].isdigit() else 1+'一二三四五六七八'.index(hold[1])
-            elif '慢一点' in part or '慢点' in part:target['hold']=1.1
+            hold=re.search(r'(?:停留|多留|再停|多停|停)\s*([一二两三四五六七八]|\d+(?:\.\d+)?)\s*秒',part)
+            if hold:target['hold']=float(hold[1]) if hold[1][0].isdigit() else 1+'一二三四五六七八'.index(hold[1].replace('两','二'))
+            elif '慢一点' in part or '慢点' in part or re.search('(?:停|留).{0,3}久一?点',part):target['hold']=1.1
     if raw:v.update(raw)
     return clean(v)

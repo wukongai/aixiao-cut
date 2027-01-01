@@ -1,0 +1,55 @@
+{
+  "id": "broll-sunlit",
+  "skill": "broll-voice-story",
+  "category": "空镜混剪解说",
+  "scene_type": "broll",
+  "style_code": "C",
+  "display_name": "温暖治愈散文风",
+  "aliases": [
+    "温暖治愈",
+    "治愈散文",
+    "暖光散文"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#FFE0A5",
+    "ink": "#FFFCF5",
+    "grade": "暖光",
+    "warmth": 0
+  },
+  "typography": {
+    "layout": "居中宋体",
+    "small": 63,
+    "large": 85
+  },
+  "audio": {
+    "mode": "voice+bgm",
+    "tone": "自然的普通话，轻柔地回忆一件小事，语气平和。",
+    "music": "warm_piano.wav",
+    "lufs": -26.6,
+    "speed": 0.946,
+    "duck": true,
+    "speaker": "Serena",
+    "syllables": 4.55,
+    "pause": 0.32
+  },
+  "rhythm": "每镜 2.5–3 秒",
+  "motion": 0.89,
+  "overlap": 14,
+  "prefer": [
+    "柔光",
+    "自然",
+    "生活",
+    "细节",
+    "清晨"
+  ]
+}

@@ -24,20 +24,52 @@ def timewarp(src,edl):
         frames.append(z)
     return np.concatenate(frames)
 
-def speak(steps,out,speaker):
-    """One speech file per step so the pictures follow the actual reading rate."""
+def voice_files(steps,out,bundle):
+    import hashlib,subprocess
+    from .screen_request import save,read
+    root=Path.home()/'.local/share/aixiao-cut/voice'
+    python=root/'.venv/bin/python'
+    available=python.is_file() and (root/'model/config.json').is_file()
+    speaker=bundle.get('speaker') or ('Serena' if available else 'Tingting' if shutil.which('say') else 'cmn')
+    request=dict(speaker=speaker,lines=[s.get('say','').strip() for s in steps])
+    if not steps or any(not v or len(v)>180 for v in request['lines']):raise ValueError('请先按画面核对讲解')
+    def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+    previous=bundle.get('speech_cache')
+    if previous and previous.get('request')==request:
+        paths=[Path(previous['directory'])/f'step-{i+1}.wav' for i in range(len(steps))]
+        if any(p.is_symlink() or not p.is_file() for p in paths) or [digest(p) for p in paths]!=previous['sha256']:
+            raise ValueError('预览配音已变化或缺失，请重新确认试听')
+        for p in paths:shutil.copyfile(p,out/p.name)
+        provider=previous['provider']
+    elif speaker in ('Vivian','Serena','Ryan','Aiden','Dylan','Eric','Sohee','Ono_Anna','Uncle_Fu'):
+        if not available:raise ValueError('未安装所选自然音色，请使用已授权录音或本机可用音色')
+        save(out/'voice-request.json',request)
+        worker=Path(__file__).resolve().parents[1]/'skills/auto-screen-demo/scripts/local_voice.py'
+        try:
+            subprocess.run([python,'-I','-B',worker,root/'model',out],check=True,capture_output=True,timeout=1200,
+                           env={**os.environ,'HF_HUB_OFFLINE':'1','TRANSFORMERS_OFFLINE':'1'})
+        except subprocess.SubprocessError:
+            raise ValueError('本地自然讲解未通过检查，请核对 MLX 环境或换用授权音轨') from None
+        provider='local-customvoice'
+    else:
+        provider='system-voice'
+        for i,line in enumerate(request['lines'],1):
+            wav=out/f'step-{i}.wav'
+            if shutil.which('say'):
+                temp=out/f'step-{i}.aiff'
+                run(['say','-v',speaker,'-r','187','-o',temp,'--',line])
+                write_audio(wav,read_audio(temp))
+            elif shutil.which('espeak-ng'):
+                run(['espeak-ng','-v',speaker,'-s','164','-w',wav,'--',line])
+            else:raise ValueError('请由宿主接入可用中文语音或提供授权旁白')
+    files=[out/f'step-{i+1}.wav' for i in range(len(steps))]
+    bundle['speech_cache']=dict(directory=str(out),request=request,provider=provider,sha256=[digest(p) for p in files])
+    return files
+
+def speak(steps,out,bundle):
     seq=[];words=[];starts=[];time=0
-    for idx,s in enumerate(steps):
-        clause=s.get('say','').strip()
-        if not clause:raise ValueError('宿主需根据每一步画面准备解说')
-        loc=out/f'step-{idx+1}'
-        if shutil.which('say'):
-            f=loc.with_suffix('.aiff')
-            run(['say','-v',speaker or 'Tingting','-r','187','-o',f,'--',clause])
-        elif shutil.which('espeak-ng'):
-            f=loc.with_suffix('.wav')
-            run(['espeak-ng','-v',speaker or 'cmn','-s','164','-w',f,'--',clause])
-        else:raise ValueError('请由宿主接入可用中文语音或提供授权旁白')
+    for s,f in zip(steps,voice_files(steps,out,bundle)):
+        clause=s['say'].strip()
         raw=read_audio(f);n=len(raw)/RATE
         if n<.29 or max(abs(raw))<.02:raise ValueError('本地合成未产生有效人声')
         seq.extend([raw,np.zeros(round(.32*RATE),np.float32)])
@@ -65,7 +97,7 @@ def build_sound(owner,bundle,sty,out,plan):
         if not voice and not has_speech:raise ValueError('原片静音，请接入已授权的讲解')
     steps=plan.get('steps',[])
     if auto and not voice:
-        pcm,lines,starts=speak(steps,out,bundle.get('speaker'))
+        pcm,lines,starts=speak(steps,out,bundle)
         length=len(pcm)/RATE
         edl=[[0.,length,0.,length]];source_audio='local-speech'
     else:
@@ -75,8 +107,8 @@ def build_sound(owner,bundle,sty,out,plan):
         if auto:length=len(pcm)/RATE
         elif abs(len(pcm)/RATE-length)>.44:raise ValueError('替换音轨与录屏时长不合，请先对齐')
         source_audio='provided-narration' if voice else 'source-audio'
-        lines=srt_read(bundle['captions'],18 if sty['ratio']=='9:16' else 24) if bundle.get('captions') else asr(audio,out,bundle.get('model'),plan.get('glossary',''))
-        if lines[-1][1]>length+.45:raise ValueError('字幕时间超出音频')
+        lines=srt_read(bundle['captions'],18 if sty['ratio']=='9:16' else 24) if bundle.get('captions') else asr(audio,out,bundle.get('model'),plan.get('glossary','')) if auto else []
+        if lines and lines[-1][1]>length+.45:raise ValueError('字幕时间超出音频')
         if auto:
             starts=[float(x['start']) for x in steps] if all('start' in x for x in steps) else [lines[int(x['cue'])-1][0] for x in steps]
             edl=[[0.,length,0.,length]]
@@ -84,13 +116,35 @@ def build_sound(owner,bundle,sty,out,plan):
             quiet=silences(audio,sty['threshold'])
             if sum(b-a for a,b in quiet)>length*.96:raise ValueError('有效人声不足，请确认录音')
             edl=cuts(length,quiet,sty['breath'],plan.get('protect',[]))
+            from .screen_parts import load
+            from .screen_request import save
+            evidence=load('screen-demo-edit','evidence')
+            crop=float(plan.get('visible_height',1))
+            if not .45<=crop<=1:raise ValueError('请核实画面有效范围')
+            pcm=timewarp(pcm,edl)
+            if lines:
+                lines=retime(speech_only(lines,quiet,edl),edl)
+            scans=evidence.scan(src,edl,crop,lines) if not steps or not lines else []
+            if not lines:
+                write_audio(out/'retained.wav',pcm)
+                terms=evidence.glossary(scans)
+                prompt='请用简体中文准确转写软件讲解。'+plan.get('glossary','')+terms
+                raw=asr(out/'retained.wav',out,bundle.get('model'),prompt)
+                lines=evidence.align(raw,edl,17 if sty['ratio']=='9:16' else 22)
+                back=[[map_time(a,edl,True),map_time(b,edl,True),v] for a,b,v in lines]
+                srt_write(out/'source-review.srt',back)
             if not steps:
-                from .screen_movie import detect_focus
-                steps=detect_focus(src,edl,float(plan.get('visible_height',1)))
-                for step in steps:step['start']=map_time(step['start'],edl,True)
+                steps=evidence.locate(scans,lines,edl,crop)
+                if not scans:
+                    from .screen_movie import detect_focus
+                    steps=detect_focus(src,edl,crop)
+                    for step in steps:
+                        step.update(start=map_time(step['start'],edl,True),highlight=False,evidence='motion-only',zoom=1.15)
                 plan['steps']=steps
             starts=[map_time(float(s['start']),edl) for s in steps]
-            pcm=timewarp(pcm,edl);lines=retime(speech_only(lines,quiet,edl),edl)
+            report=evidence.audit(out,lines,steps,not bundle.get('captions'))
+            report.update(ocr_frames=len(scans),no_focus=not bool(steps))
+            save(out/'review.json',report)
     duration=len(pcm)/RATE
     if any(not 0<=n<duration for n in starts) or any(b-a<.18 for a,b in zip(starts,starts[1:])):raise ValueError('步骤顺序或时间无效，请核对切口')
     # Add a pause at a single boundary. Picture, captions and audio share the same mapping.

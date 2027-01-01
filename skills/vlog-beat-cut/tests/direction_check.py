@@ -90,8 +90,9 @@ def main():
         brand=decide(r,None,lib)['style']
         target=preset(lib,'手记',brand)
         assert preset(lib,'手记')==brand and set(json.loads(target.read_text()))=={'skill','version','style'}
-        fails(lambda:preset(lib,'外带',dict(brand,motion=record)))
+        fails(lambda:preset(lib,'手记',dict(brand,motion=record)))
+        assert list(target.parent.glob('v*.json'))==[target] and preset(lib,'手记')==brand
         assert route('用 vlog-beat-cut 的【手记】拍开箱，标题用【河边】')['motion_mode']=='author'
-    print(json.dumps(dict(passed=True,cases_checked=41)))
+    print(json.dumps(dict(passed=True,cases_checked=42)))
 
 if __name__=='__main__':main()

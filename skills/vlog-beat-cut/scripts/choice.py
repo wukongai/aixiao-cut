@@ -47,7 +47,9 @@ def preset(path,name,prefs=None):
     num=int(files[-1].stem[1:])+1 if files else 1
     if num>9999:raise ValueError('请换一个模板名称。')
     target=p/f'v{num:04d}.json'
-    with target.open('x',encoding='utf-8') as f:json.dump(dict(skill=NAME,version=num,style=validate(prefs)),f,indent=2)
+    payload=json.dumps(dict(skill=NAME,version=num,style=validate(prefs)),indent=2,allow_nan=False)
+    if len(payload.encode('utf-8'))>16000:raise ValueError('个人风格设置过多，请减少单镜设置。')
+    with target.open('x',encoding='utf-8') as f:f.write(payload)
     return target
 
 

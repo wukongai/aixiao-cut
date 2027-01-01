@@ -19,8 +19,9 @@ def safe_name(name):
 
 
 def validate(s):
-    if not isinstance(s,dict) or set(s)-{'pack'}!=set(standard('A')) or s['base'] not in TYPES:raise ValueError('风格版本不匹配。')
+    if not isinstance(s,dict) or set(s)-{'pack','visual'}!=set(standard('A')) or s['base'] not in TYPES:raise ValueError('风格版本不匹配。')
     if 'pack' in s and (s['base']!='C' or s['pack']!='studio'):raise ValueError('高级包装仅用于开箱种草。')
+    if 'visual' in s and (s.get('pack')!='studio' or s['visual'] not in TYPES):raise ValueError('开箱视觉模板无效。')
     if s['pace'] not in (-1,0,1) or not 0<=s['room']<=1 or not -18<=s['music']<=3 or not -35<=s['warm']<=35:raise ValueError('个人风格参数超出边界。')
     if not isinstance(s['shots'],dict):raise ValueError('请检查分镜风格。')
     for ix,meta in s['shots'].items():
@@ -52,6 +53,7 @@ def preset(path,name,prefs=None):
 
 def decide(route,project,library):
     head=route['command'];title=route['manuscript']
+    motion=route.get('motion_change') or route.get('motion_mode')=='classic'
     if project:title=title or project['title']
     if not title:raise ValueError('缺少标题，请给一句片头标题。')
     single=re.search(r'第\s*([一二三四五六七八九十零\d]+)\s*(?:个)?(?:镜头|镜|段|幕|个画面)',head)
@@ -63,15 +65,24 @@ def decide(route,project,library):
         return dict(save=safe_name(key),style=validate(project['style']))
     code=route['style_code']
     if project and '恢复原样' in head and not single:return deepcopy(project['initial'])
-    fresh=not project or (route['explicit_style'] and not single and project['style']['base']!=code)
+    # The product action grid owns rhythm and sourcing. An IP change does not re-cut it.
+    retain=bool(project and project['style'].get('pack')=='studio' and route.get('packaging')!='standard')
+    product=retain or route.get('packaging')=='studio'
+    base='C' if product else code
+    fresh=not project or (route['explicit_style'] and not single and project['style']['base']!=base)
     if code=='personal':prefs=preset(library,route['style_name'])
-    elif fresh:prefs=standard(code)
+    elif fresh:prefs=standard(base)
     else:prefs=deepcopy(project['style'])
     before=deepcopy(prefs)
     if route.get('packaging') and single and route.get('packaging')!=prefs.get('pack','standard'):
         raise ValueError('高级包装按整片启用，单镜可以调整配色。')
     if route.get('packaging')=='studio':prefs['pack']='studio'
-    if route.get('packaging')=='standard':prefs.pop('pack',None)
+    if route.get('packaging')=='standard':
+        prefs.pop('pack',None)
+        prefs.pop('visual',None)
+    if product and not single and route['explicit_style'] and code in TYPES:
+        if code=='C':prefs.pop('visual',None)
+        else:prefs['visual']=code
     if project and project['style'].get('pack') and not prefs.get('pack') and project.get('action_edit'):
         raise ValueError('高级包装已按产品动作重排。切换到普通剪辑时请宿主沿用原片另建工程，并按普通风格重新看样。')
     if single:
@@ -79,6 +90,7 @@ def decide(route,project,library):
         if n<1 or n>(len(project['timeline']) if project else 16):raise ValueError('当前成片没有这个镜头。')
         if re.search(r'节奏|环境|原声|配乐|BGM|音量|加快|慢一点|快一点',head,re.I):
             raise ValueError('本版单镜支持调色与样式，节奏及混音按整片处理，请确认范围。')
+        route['only_shot']=n
         if '恢复原样' in head:
             saved=project['initial']['style']['shots'].get(str(n)) if project else None
             if saved:prefs['shots'][str(n)]=deepcopy(saved)
@@ -98,8 +110,9 @@ def decide(route,project,library):
     if re.search(r'(?:音乐|BGM|配乐).{0,6}(?:压低|降低|小一点|调小|低一点)',head,re.I):prefs['music']=max(-18,prefs['music']-4)
     if re.search(r'快一点|快一些|加快|更紧凑',head):prefs['pace']=-1
     if re.search(r'慢一点|慢一些|放慢|更舒缓',head):prefs['pace']=1
-    if single and not prefs['shots'].get(str(n)) and '恢复原样' not in head:raise ValueError('请说要修改这镜的哪种颜色或画风。')
-    if project and not fresh and title==project['title'] and before==prefs and not re.search(r'恢复原样|再出一版|重新导出|重做',head):
+    if single and motion and '恢复原样' not in head and not prefs['shots'].get(str(n)):prefs['shots'].pop(str(n),None)
+    if single and not motion and not prefs['shots'].get(str(n)) and '恢复原样' not in head:raise ValueError('请说要修改这镜的哪种颜色或画风。')
+    if project and not fresh and not motion and title==project['title'] and before==prefs and not re.search(r'恢复原样|再出一版|重新导出|重做',head):
         raise ValueError('未识别到可应用的改动，请指明颜色、风格、节奏或声音。')
     return dict(style=validate(prefs),title=title)
 

@@ -108,7 +108,7 @@ def plan(files,data,notes,prefs,hands):
         for _,pick,i,a,n,hint in sorted(candidates,key=lambda x:-x[0]):
             local=prefs['shots'].get(str(len(selected)+1),{})
             shot=dict(pick,file=i,at=at,frames=n,action_cut=True,close=a.get('detail') is True,
-                      style=local.get('look','C'),warm=local.get('warm',prefs['warm']),
+                      style=local.get('look',prefs.get('visual','C')),warm=local.get('warm',prefs['warm']),
                       accent=local.get('accent',prefs['accent']),focus=product(a,hands),
                       label=word(a.get('label'),12,'特点',True),action=a['action'],phase=a.get('phase',''),
                       source_box=a['box'],anchor=max(0,min(n-1,round((hint-pick['start'])*FPS))),
@@ -135,7 +135,7 @@ def plan(files,data,notes,prefs,hands):
     local=prefs['shots'].get(str(len(selected)+1),{})
     end=dict(file=s['file'],at=at,frames=RULES['end_beats']*STEP,freeze_of=hero,
              source_start=s['start'],start=round(s['start']+s['anchor']/FPS,6),anchor=s['anchor'],
-             source_box=s['source_box'],action='产品定格',label='',style=local.get('look','C'),close=False,
+             source_box=s['source_box'],action='产品定格',label='',style=local.get('look',prefs.get('visual','C')),close=False,
              accent=local.get('accent',prefs['accent']),warm=local.get('warm',prefs['warm']))
     if 'outline' in s:end['outline']=s['outline']
     selected.append(end)

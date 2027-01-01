@@ -136,7 +136,7 @@ def transform(im,shot,k,pos,delta,room):
     return cv2.warpAffine(im,matrix,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101)
 
 
-def render(file,meta,shot,pos,folder,art):
+def render(file,meta,shot,pos,folder,art,director=None):
     shot['crop']=region(meta,shot)
     shot['transfer']=meta['hdr']
     correction,shot['stability']=smooth(file,meta,shot,folder)
@@ -154,6 +154,9 @@ def render(file,meta,shot,pos,folder,art):
                 if len(b)!=W*H*3:raise ValueError('无法解码完整稳段，请检查 '+file.name)
                 im=np.frombuffer(b,np.uint8).reshape(H,W,3)
                 rgb=g(transform(im,shot,j,pos,correction[j],room))
+                if director:
+                    bgr=director.frame(pos,j,cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR))
+                    rgb=cv2.cvtColor(bgr,cv2.COLOR_BGR2RGB)
                 stamp(rgb,art,j,shot['frames'])
                 dest.stdin.write(rgb.tobytes())
             dest.stdin.close()

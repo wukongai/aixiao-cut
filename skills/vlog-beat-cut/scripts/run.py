@@ -29,7 +29,7 @@ def checked_media(files,index):
     return data
 
 
-def build(args):
+def build(args,director=None):
     from choice import decide,preset
     prev=None
     if args.from_project:
@@ -113,6 +113,11 @@ def build(args):
         from studio_plan import plan
         from studio_graphics import typography
         shots,report=plan(files,data,notes,prefs,hands)
+        if prefs.get('visual') or director is not None or (prev or {}).get('motion',{}).get('mode')=='author' or req['motion_mode']=='author':
+            for shot in shots:
+                if shot['style']!='C':
+                    shot['visual_ip']=shot['style']
+                    shot['accent']=shot['accent'] or TYPES[shot['style']]['palette']['accent']
         texts=typography(shots,product,config['title'],args.font)
     try:
         if not studio:shots=action_edit(data,notes,prefs,hands) if raw else editlist(data,prefs,notes,legacy=legacy)
@@ -145,8 +150,8 @@ def build(args):
             raise ValueError('原片没有同期声。请确认仅用配乐，或提供带现场声的原片。')
         warnings.append('所选实拍均为静音。')
     initial=prev['initial'] if prev else deepcopy(config)
-    info=dict(skill=NAME,version='1.2.0',title=config['title'],style=prefs,
-              style_name=TYPES[prefs['base']]['display_name'],initial=initial,
+    info=dict(skill=NAME,version='1.3.0',title=config['title'],style=prefs,
+              style_name=TYPES[prefs.get('visual',prefs['base'])]['display_name'],initial=initial,
               media=[{k:v for k,v in x.items() if k!='features'} for x in data],notes=notes,
               timeline=shots,seconds=frames/FPS,frames=frames,warnings=warnings)
     if raw:info['action_edit']=True
@@ -156,7 +161,15 @@ def build(args):
         info.update(studio=report,camera_policy='observed-actions')
     if product:info['product']=product
     if origins:info['origins']=origins
-    if not args.apply:return dict(status='preview',**info)
+    from direction import brief,mode_for
+    mode=mode_for(req,prev)
+    plan=brief(info,mode)
+    if not args.apply:return dict(status='preview',direction_brief=plan,**info)
+    if mode=='author' and director is None:
+        raise ValueError('需由宿主查看预览并创作本片动效，未套用预设。请按 references/direction.md 执行。')
+    if director is not None:
+        director.bind(plan,(prev or {}).get('motion'),req.get('motion_change'),req.get('only_shot'))
+    info['motion']=dict(mode=mode,cut_id=plan['cut_id'])
     if not out:raise ValueError('需要新的本地工程目录。')
     out.mkdir(parents=True,exist_ok=False)
     with tempfile.TemporaryDirectory(dir=out,prefix='render-') as name:
@@ -166,14 +179,18 @@ def build(args):
             s=shots[i];f=s['file']
             if studio:
                 from studio import render as finish
-                return finish(files[f],data[f],s,i,folder,texts[i],i==len(shots)-2)
-            return render(files[f],data[f],s,i,folder,texts[i])
+                return finish(files[f],data[f],s,i,folder,texts[i],i==len(shots)-2,director)
+            return render(files[f],data[f],s,i,folder,texts[i],director)
         with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(part,range(len(shots))))
+        if director:info['motion']=director.receipt()
         stage=folder/'output.mp4'
         mix=mux(folder,stage,shots,files,data,prefs,warnings,product.get('credit',''))
         qc=check(stage,frames)
         if any(digest(file)!=row['sha'] for file,row in zip(files,data)):raise ValueError('导出期间素材变动，请重试。')
         qc.update(dict(video_sha=digest(stage),sound=mix,all_ink_safe=True,frames=frames))
+        if director:
+            with (out/'motion.py.txt').open('x',encoding='utf-8',newline='') as fp:fp.write(director.source)
+            qc['motion_frames']=[q['changed'] for q in info['motion']['shots']]
         save(out/'project.json',info)
         save(out/'quality.json',qc)
         # Exclusive final filename. Only a fully decoded movie becomes visible.
@@ -182,7 +199,7 @@ def build(args):
                 title=config['title'],seconds=info['seconds'],warnings=warnings)
 
 
-def main():
+def main(director=None):
     p=argparse.ArgumentParser(description='实拍卡点快剪，默认先预览')
     p.add_argument('--intent',default='')
     for k in ('media','index','notes','out','from-project','font','library'):
@@ -193,7 +210,7 @@ def main():
     for k in ('prepare','survey','route-only','apply','approved','music-only-if-silent','actions-short'):
         p.add_argument('--'+k,action='store_true')
     args=p.parse_args()
-    try:r=build(args)
+    try:r=build(args,director)
     except ImportError as e:r=dict(status='needs_input',reason='请先准备本地剪辑依赖。缺少 '+str(e.name))
     except (ValueError,OSError,TypeError,KeyError,AttributeError,IndexError,subprocess.SubprocessError,RuntimeError) as e:
         reason=str(e)[:290] if isinstance(e,ValueError) else '请检查输入、依赖或可写目录。'+type(e).__name__

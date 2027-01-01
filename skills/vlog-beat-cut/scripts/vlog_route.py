@@ -35,7 +35,14 @@ TITLE=r'(?:片头(?:主)?标题|标题|片名)(?:请)?(?:改成|改为|换成|�
 def split(text):
     # A bracketed title may include punctuation, style names, or another Skill.
     s=re.sub(r'(?<=\d):(?=\d)','∶',text.replace('︎','')).strip()
-    m=re.search(TITLE,s)
+    # Listing the title among things to preserve does not assign a new title.
+    def assignment(hit):
+        left,right=s[:hit.start()],s[hit.end():]
+        if re.search(r'(?:用|为|成|写|叫|是|[：:])\s*$',hit[0]) or re.match(r'[【「《“"『]',right):return True
+        if re.search(r'(?:沿用|保持|保留|维持|别改|不改|不要改|不用改)[^，。；,\n]{0,24}$',left):return False
+        if re.match(r'(?:和|与|跟|、|也|都|先|请|保持|不|别|照旧|沿用|原样|维持|[，,。；;]|$)',right):return False
+        return True
+    m=next((h for h in re.finditer(TITLE,s) if assignment(h)),None)
     if m and not re.search(r'[：:\n]',s[:m.start()]):
         item=s[m.end():].strip()
         end={'【':'】','「':'」','《':'》','“':'”','"':'"','『':'』'}.get(item[:1])
@@ -105,12 +112,20 @@ def route(text,project=None):
     from intake import topic_info,restrictions
     if not title and not owner:
         title=topic_info(head,'')[0]
-    finish=finish_mode(head) if code=='C' and not personal else None
-    return dict(status='matched',packaging='studio' if finish else 'standard' if finish is False else None,matched_skill=NAME,source_policy=restrictions(head),stage='第 07 关',scene_type='footage',
+    advanced='开箱' in head and bool(re.search(r'高级(?:感|包装|质感)|产品大片|质感开箱|乱序|很碎|很乱',head))
+    finish=finish_mode(head) if (code=='C' or advanced) and not personal else None
+    classic=bool(re.search(r'沿用内置动效|使用内置动效|照原版动效|只用预设动效',head))
+    clauses=re.split(r'[，。；,;!\n]',head)
+    change=any(re.search(r'(?:重做|换|改|重想|创作|重新设计|不同|新的|另做|设计|另想|取消|去掉).{0,10}(?:动效|转场|动画)|(?:动效|转场|动画).{0,12}(?:重做|换|改|新|不同|创作|设计|丰富|减弱|取消|去掉)',clause)
+               and not re.search(r'(?:动效|转场|动画)(?:都|也|先)?(?:保持不变|不要改|不用改|不改|不动|别改|照旧|沿用|不变)|(?:别改|不改|不要改)(?:动效|转场|动画)',clause)
+               for clause in clauses)
+    if change and classic:return dict(status=STATUS,matched_skill=None,reason='请明确本次要重新设计还是沿用内置动效。')
+    mode='classic' if classic else 'author' if not owner or change else 'inherit'
+    return dict(status='matched',motion_mode=mode,motion_change=change,packaging='studio' if finish else 'standard' if finish is False else None,matched_skill=NAME,source_policy=restrictions(head),stage='第 07 关',scene_type='footage',
                 scene_name='实拍卡点快剪',style_code=code if not personal else 'personal',
                 style_name=personal[1] if personal else TYPES[code]['display_name'],explicit_style=bool(pick),
                 manuscript=title,command=head,edit=owner,
-                next_step='先核对原片和动作，按高级包装出片。' if finish else '优先本次实拍，调用备料检查。缺镜头按许可和主题补齐，有禁网要求只用本地。')
+                next_step='先备料看样。按本次实拍和选定画风逐镜创作，核对后导出。' if mode=='author' else '按原工程或指定内置动效处理，保留原片。')
 
 
 if __name__=='__main__':

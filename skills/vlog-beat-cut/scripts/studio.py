@@ -3,14 +3,15 @@ import subprocess as sp
 import numpy as np
 from cutlist import FPS
 from scout import FF
-from studio_graphics import mark,poster,transitions
+from studio_graphics import mark,poster,transitions,brand
 from studio_optics import read_take,frame_views
 
 
-def render(file,meta,s,i,folder,art,last):
+def render(file,meta,s,i,folder,art,last,director=None):
     frames=read_take(file,meta,s,folder)
     still='freeze_of' in s
-    images=poster(frames,s,art) if still else frame_views(frames,s)
+    images=poster(frames,s,art,clean=director is not None) if still else frame_views(frames,s)
+    if director:frames.setflags(write=False)
     target=folder/f'{i}.mp4'
     cmd=[*FF,'-f','rawvideo','-pix_fmt','bgr24','-s','1080x1920','-r',str(FPS),'-i','-','-an',
          '-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
@@ -19,7 +20,11 @@ def render(file,meta,s,i,folder,art,last):
     with sp.Popen(cmd,stdin=sp.PIPE) as enc:
         try:
             for j,pic in enumerate(images):
-                if not still:
+                if director:
+                    pic,alpha=pic if still else (pic,None)
+                    pic=director.frame(i,j,pic,frames[0 if still else j],alpha)
+                    brand(pic,art,j,s['frames'])
+                elif not still:
                     mark(pic,art,j,s['frames'])
                     transitions(pic,s,i,last,j,art[2])
                 enc.stdin.write(pic.tobytes())

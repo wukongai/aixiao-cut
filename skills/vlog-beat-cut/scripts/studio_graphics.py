@@ -19,15 +19,15 @@ def bgr(color):
     return ImageColor.getrgb(color)[::-1]
 
 
-def raster(text,width,height,font=None,bold=False):
+def raster(text,width,height,font=None,bold=False,serif=False):
     f=None
-    if re.fullmatch(r'[A-Za-z0-9 /+_.-]+',text) and not font:
+    if re.fullmatch(r'[A-Za-z0-9 /+_.-]+',text) and not font and not serif:
         for p in ['/System/Library/Fonts/Supplemental/Impact.ttf',
                   '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','C:/Windows/Fonts/impact.ttf']:
             if Path(p).is_file():
                 f=ImageFont.truetype(p,180)
                 break
-    if not f:f=face(text,2000,168,0,custom=font)
+    if not f:f=face(text,2000,168,0,serif=serif,custom=font)
     x,y,r,b=f.getbbox(text)
     if b<=y or r<=x:raise ValueError('请提供可显示的产品名。')
     im=Image.new('L',(r-x+18,b-y+18))
@@ -89,6 +89,19 @@ def title_card(product,title,font,hero,accent):
     return parts
 
 
+def alternate(look,kind,parts,product,title,label,font):
+    """Preserve the product cut, use the chosen visual hierarchy."""
+    if not parts:return parts
+    film=look=='B'
+    if kind=='tag':
+        mask=raster(label,714,53 if film else 82,font,not film,film)
+        return [parts[0],(mask,104,parts[1][2],parts[1][3])]
+    line=raster(title,714,91 if film else 132,font,not film,film)
+    sub=raster(product.get('model') or 'OPEN',654,48 if film else 71,font,not film,film)
+    x=lambda word:round(508-word.shape[1]/2) if film else 108
+    return [parts[0],(line,x(line),479,parts[1][3]),(sub,x(sub),1350,parts[2][3])]
+
+
 def typography(shots,product,title,font):
     styles=[]
     tag=0
@@ -108,6 +121,7 @@ def typography(shots,product,title,font):
             kind='tag'
         else:
             parts=[];kind='detail'
+        if s.get('visual_ip'):parts=alternate(s['visual_ip'],kind,parts,product,title,s['label'],font)
         s['ink']=measure(parts) if parts else None
         s['graphic']=kind
         styles.append((kind,parts,ac))
@@ -149,6 +163,22 @@ def mark(pic,style,j,n):
         put(pic,mask,x,y+dx,color,amount)
 
 
+def brand(pic,style,j,n):
+    # Release the label before the action resolves into a transition.
+    kind=style[0]
+    if kind=='detail':return
+    if kind=='tag':
+        tail=max(0,j-round(n*.55))
+        fade=1-ease(tail/6)
+        if fade<=0:return
+        if tail:
+            clean=pic.copy()
+            mark(pic,style,j,n)
+            cv.addWeighted(pic,fade,clean,1-fade,0,dst=pic)
+            return
+    mark(pic,style,j,n)
+
+
 def dim(pic,center,span,amount):
     y0,y1=max(0,center-span),min(H,center+span)
     v=(1-amount*np.clip(1-np.abs(np.arange(y0,y1,dtype='f')-center)/span,0,1))[:,None]
@@ -156,7 +186,7 @@ def dim(pic,center,span,amount):
     pic[y0:y1]=cv.multiply(pic[y0:y1],m,dtype=cv.CV_8U)
 
 
-def poster(frames,s,style):
+def poster(frames,s,style,clean=False):
     _,_,accent=style
     src,mask,s['extraction']=isolate(frames[0],s['source_box'],s.get('outline'))
     obj=grade(frames,s)(src)
@@ -174,6 +204,15 @@ def poster(frames,s,style):
     for j in range(s['frames']):
         pic=base.copy()
         t=j/(s['frames']-1);arrival=ease((j+2)/12)
+        if clean:
+            matrix=cv.getRotationMatrix2D((w/2,h/2),0,scale)
+            matrix[:,2]+=np.array([536-w/2,991-h/2])
+            alpha=cv.warpAffine(mask,matrix,(W,H))
+            fg=cv.warpAffine(obj,matrix,(W,H),flags=cv.INTER_CUBIC,borderMode=cv.BORDER_REPLICATE)
+            put(pic,alpha,0,0,fg)
+            alpha.setflags(write=False)
+            yield pic,alpha
+            continue
         mark(pic,style,j,s['frames'])
         for cx in [99,890]:
             for cy in [817,1229]:cv.drawMarker(pic,(cx,cy),color,cv.MARKER_CROSS,19,2,cv.LINE_AA)

@@ -11,7 +11,7 @@ Python 3.10 以上，使用 NumPy、Pillow、OpenCV，系统须有可用的中�
 1. 用 `python3 -B scripts/run.py --intent "$request" --media "$clips" --survey --out "$survey"` 检查输入。在已获本次制作授权时追加 `--apply --approved`，写入新的本地看样目录。缺关键材料先问。看样用 [survey.py](../scripts/survey.py) 每段抽 8 帧，输出 contacts.jpg 和含源文件摘要的 media.json。
 2. 宿主看图。确认主体、关键动作、结构顺序与美感。必要时抽出相邻帧，针对本批原片在工程区写观察 JSON。以实际文件名为键，值的 focus 为主体中心相对横纵坐标，moment 为观察到的动作秒数，label 为 1–12 字可核实特点。普通剪辑可省略；新开箱或种草版按下方规则看样。高燃片在看样记录里以 view 标记实际机位和主体，例如「桥南俯拍车流」。同一机位改名、镜像、放大、换个时间再拍也只选一次。
 3. 用 `python3 -B scripts/run.py --intent "$request" --media "$clips" --out "$work" --index "$survey/media.json" --notes "$notes"` 预览。无额外观察时省略 notes。也可省略 index 当场重新扫描。脚本用[帧间运动和清晰度](../scripts/scout.py)比较候选窗口，[按节拍选段](../scripts/cutlist.py)。已选时段不得重用。近似同步是基于每段内置乐曲的实际节拍，切点取整到 24 帧。
-4. 明确制作请求已授权本地成片。预览合格后同参追加 `--apply --approved`，另存全新目录。用[画面处理](../scripts/picture.py)、[文字排版](../scripts/lettering.py)和[混音与复查](../scripts/mix.py)输出 1080×1920、24 帧、H.264/AAC。中心文字保留上 15%、下 22%、右 15%。自定义中文字体用 `--font` 指定授权本地字体。无法加载字体时停止并说明。
+4. 明确制作请求已授权本地成片。预览后读 direction_brief。author 必须走[本次项目绘制程序](direction.md)，classic 沿用 run.py。两者都用原参数追加 `--apply --approved`，另存全新目录。用[画面处理](../scripts/picture.py)、[文字排版](../scripts/lettering.py)和[混音与复查](../scripts/mix.py)输出 1080×1920、24 帧、H.264/AAC。中心文字保留上 15%、下 22%、右 15%。自定义中文字体用 `--font` 指定授权本地字体。无法加载字体时停止并说明。
 5. 检查成片和工程。确认纵裁没有切掉重点动作、前后时序正确、调色自然。查看每镜 stability。画面整体特征不稳定时优先选段，避免把车外景物、手指或道具的运动拉回。对持续摇晃、突然遮挡或模糊的素材请换片。程序能验解码与边界，内容和听感由宿主核验。
 
 ## 开箱选镜

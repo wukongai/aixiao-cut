@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: vlog-beat-cut
-version: "1.2.0"
+version: "1.3.0"
 profile: production
 kind: workflow
 stage_number: 7
@@ -11,8 +11,8 @@ interaction:
   optional: [style_name, footage, personal_style, ambient_sound, feature_notes, source_policy, public_scene]
   scene_types:
     footage: {name: 实拍卡点快剪, styles: [高燃强鼓点卡点风, 日系胶片治愈风, 好物种草弹窗风]}
-  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection, local_audit, host_search_if_needed, source_receipt, visual_deduplication, product_framing, host_action_review, action_order, subject_tracking, beat_foley, product_freeze]
-  local_edits: [color, scene_speed, voice, personal_style, mix, title, per_shot_look]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection, local_audit, host_search_if_needed, source_receipt, visual_deduplication, product_framing, host_action_review, action_order, subject_tracking, beat_foley, product_freeze, host_motion_design, shot_binding]
+  local_edits: [color, scene_speed, voice, personal_style, mix, title, per_shot_look, project_motion]
   limits: {voice: original_audio_gain_only, scene_speed: global_beat_spacing, captions: titles_and_visible_features}
   defaults: {aspect: "9:16", output_dir: new_project, original_sound: 0}
 inputs:
@@ -25,6 +25,7 @@ outputs:
   - {name: supply, type: json, description: 本地检查、仅供宿主的公开检索词和实际来源}
   - {name: preview, type: json, description: 选镜时间与样式}
   - {name: video, type: path, description: 竖屏短片及检查记录}
+  - {name: motion, type: path, description: 逐镜依据、画面摘要及只留在本工程的动效源码文本}
   - {name: style, type: path, description: 个人模板，仅明确提出时另存}
 providers:
   - name: public-footage
@@ -44,7 +45,8 @@ stops:
 forbidden:
   - 禁网时搜索、提交原片或隐私、伪造来源、在外部实拍中保留音轨
   - 替换原件、编造卖点、调用外部付费服务或隐式发布
-  - 把标题、音频、个人文件或原片观察写入公共模板
+  - 把标题、音频、个人文件、逐镜动效或原片观察写入公共模板
+  - 自动加载素材目录、工程、个人模板或网页提供的脚本
 approvals:
   - {action: render, mode: preview_first, required: true}
   - {action: save_style, mode: explicit_user_request, required: true}
@@ -53,6 +55,7 @@ state:
   rollback: 还原首次设置后产生新版本
   library: 用户库只写样式白名单
 scripts:
+  - {path: scripts/direction.py, purpose: 绑定本批取材，接收宿主的逐帧创作并记录逐镜验证结果}
   - {path: scripts/studio_plan.py, purpose: 开箱动作排序、择优和定格来源}
   - {path: scripts/studio_optics.py, purpose: 产品特征追踪、明暗修正和实物分离}
   - {path: scripts/studio_graphics.py, purpose: 自适应标题、标签与定格构图}
@@ -76,6 +79,7 @@ templates:
   - templates/film.yaml
   - templates/pop.yaml
 tests:
+  - {path: tests/direction_check.py, purpose: 画风切换、逐镜创作、跨片防误用与内置兼容}
   - {path: tests/self-test.json, purpose: 三种风格、隔离保存和输入边界}
 evaluation:
   score_scope: structural_readiness

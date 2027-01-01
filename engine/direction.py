@@ -62,16 +62,23 @@ def sound_duration(path):
 def course_style(r, edit, count):
     import yaml
     code, skill = r["style_code"], r["matched_skill"]
-    tpl = yaml.safe_load((SKILLS_ROOT/skill/"templates/style.yaml").read_text(encoding="utf8"))
+    file = "style-a-academy-course.yaml" if skill == PPT else "style.yaml"
+    tpl = yaml.safe_load((SKILLS_ROOT/skill/"templates"/file).read_text(encoding="utf8"))
     prev = (r.get("preset") or {}).get("look")
     changes = [parse_edit(x) for x in command_steps(edit)]
     require(all(p is None or 1 <= p <= count for p, _, _ in changes), "本稿没有这一页")
-    require(all(k in looks.COMMON | {"reset"} for _, k, _ in changes), "请单独编排画面修改")
+    keys = looks.COMMON | {"reset"} | ({"edge","style"} if skill==PPT else set())
+    require(all(k in keys for _, k, _ in changes), "请单独编排画面修改")
     look = looks.track(prev, changes, code)
     palette = dict(bg="#ffffff" if skill == BOARD else "#faf6ee", font="PingFang SC",
                    stroke=1, **tpl["palette"])
+    aspect = tpl["canvas"]["ratio"]
+    if skill == PPT:
+        aspect = tpl["lecture"]["default_aspect"]
+        palette.update(bg=palette["background"], ink=palette["text"], style="A",
+                       edge=palette["muted"], line=palette["accent"])
     pages = looks.page_values(look, count)
-    return dict(aspect=r.get("aspect") or tpl["canvas"]["ratio"], audio_mode=r["audio_mode"],
+    return dict(aspect=r.get("aspect") or aspect, audio_mode=r["audio_mode"],
                 look=look, palettes=[dict(palette, **pages.get(str(i+1), {})) for i in range(count)])
 
 
@@ -82,31 +89,55 @@ def art_style(owner, intent, changes, count):
         try:
             import style
             r = style.route(intent)
-            require(r and r["status"] == "matched" and r["scene_type"] == "explain",
-                    "数据图表走数据流程，请确认是原理解说")
+            require(r and r["status"] == "matched" and r["scene_type"] in ("chart","explain"),
+                    "请先确认是数据图表还是原理解说")
             s = style.recall(r["personal"]) if r["personal"] else style.default(r["style_code"])
             s = style.adjust(s, "，".join([r["command"], *changes]), count)
             pages = [dict(dict(s["palette"], font=s["font"], speed=s["speed"]), **s["local"].get(str(i+1), {}))
                      for i in range(count)]
-            return r, dict(skill=MG, style=s, aspect=s["ratio"], audio_mode="narration", palettes=pages)
+            return r, dict(skill=MG, scene_type=r["scene_type"], style=s, aspect=s["ratio"], audio_mode="narration", palettes=pages)
         finally:
             sys.path.pop(0)
     require(owner in (BOARD,FLIP,PPT), "未知入口")
     r = select_course(intent, default=owner)
-    require(r and r.get("status") == "matched" and r["matched_skill"] in (BOARD, FLIP)
-            and (owner == PPT or r["matched_skill"] == owner), "请明确白板手绘或图片翻页，普通 PPT 沿用原入口")
-    require(r["style_code"] in ("F","W"), "快讯或动态 PPT 请用原版入口")
+    require(r and r.get("status") == "matched" and r["matched_skill"] in (BOARD, FLIP, PPT)
+            and (owner == PPT or r["matched_skill"] == owner), "请明确动态课件、白板手绘或图片翻页")
+    require(r["style_code"] in ("F","W","A"), "旧快讯工程沿用原版入口")
     return r, dict(skill=r["matched_skill"], **course_style(r, changes, count))
+
+
+def verify_table(data):
+    """Rows can denote categories, dates or observations. Never infer comparisons or fill gaps."""
+    require(isinstance(data,dict) and set(data)=={"source","unit","series","rows"}, "图表需原始数据、来源和单位")
+    def label(s):
+        return isinstance(s,str) and s.strip()==s and bool(s)
+    require(label(data["source"]) and label(data["unit"]), "请核实数据来源和单位")
+    names, rows = data["series"], data["rows"]
+    require(isinstance(names,list) and names and all(map(label,names)) and len(set(names))==len(names),
+            "需要不同的序列名称")
+    require(isinstance(rows,list) and rows, "缺原表行")
+    used=set()
+    for row in rows:
+        require(isinstance(row,list) and len(row)==1+len(names) and label(row[0]) and row[0] not in used,
+                "每行要有唯一的行名及完整数值")
+        used.add(row[0])
+        require(all(type(v) in (int,float) and abs(v)<=9007199254740991 and math.isfinite(v) for v in row[1:]),
+                "缺失值不能补零，超精度请换算单位")
 
 
 def brief(owner, intent, plan, audio, photos=(), changes=()):
     """Bind observable decisions to real content, media and measured cue times. No scene grammar."""
-    require(isinstance(plan, dict) and set(plan) == {"lines", "cuts", "scenes"}, "只接收分句、实测时间和分镜")
+    require(isinstance(plan, dict) and set(plan)-{"data"} == {"lines", "cuts", "scenes"}, "请检查分句、时间、分镜及数据表")
     lines, cuts, scenes = (plan[k] for k in ("lines", "cuts", "scenes"))
-    require(lines and all(isinstance(x,str) and x.strip() for x in lines) and scenes,
+    require(isinstance(lines,list) and lines and all(isinstance(x,str) and x.strip() for x in lines)
+            and isinstance(scenes,list) and scenes and isinstance(cuts,list),
             "须提供本轮文案与分镜")
     r, design = art_style(owner, intent, changes, len(scenes))
     require("".join(r["manuscript"].split()) == "".join("".join(lines).split()), "分镜与当前稿件不符，请重新编排")
+    if design.get("scene_type")=="chart":
+        verify_table(plan.get("data"))
+    else:
+        require("data" not in plan, "请用数据图表入口处理数据表")
     a = medium(audio)
     require(len(cuts) == len(lines)+1 and cuts[0] == 0 and all(type(t) in (int,float)
             and math.isfinite(t) for t in cuts) and all(b-a >= .12 for a,b in zip(cuts,cuts[1:]))
@@ -126,11 +157,15 @@ def brief(owner, intent, plan, audio, photos=(), changes=()):
         ids = s.get("images", [])
         require(isinstance(ids,list) and all(type(j) is int and 0 <= j < len(images) for j in ids),
                 "请核对图片索引")
+        if design["skill"] == PPT:
+            require(isinstance(s.get("focus"),str) and s["focus"].strip(), "请标明本页要讲明的关系或证据")
+            if design["palettes"][len(starts)-1]["style"]=="B":
+                require(isinstance(s.get("write"),str) and s["write"].strip(), "白板页需要书写词，请按本页内容编排")
         if design["skill"] == FLIP:
-            require(ids and s.get("focus","").strip(), "请看图并标出本幕要看的细节")
+            require(ids and isinstance(s.get("focus"),str) and s["focus"].strip(), "请看图并标出本幕要看的细节")
         require(isinstance(s.get("write",""),str), "写字内容应为文字")
-    if design["skill"] == FLIP:
-        require(set(j for s in scenes for j in s["images"]) == set(range(len(images))),
+    if design["skill"] in (FLIP,PPT):
+        require(set(j for s in scenes for j in s.get("images",[])) == set(range(len(images))),
                 "本次选用的照片须与分镜一致")
     if design["skill"] == BOARD:
         require(any(s.get("write","").strip() for s in scenes), "请标注随讲解逐笔书写的关键词")

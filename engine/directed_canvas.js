@@ -9,6 +9,41 @@ async function setup({doc, photos, glyphs, fonts}) {
   const stats=scenes.map(()=>({frames:0,artFrames:0,strokes:0,written:{},letters:0,images:[],texts:0,labels:0}));
   const allowed=scenes.map(a=>a.write||"").join("");
   const typecard=doc.skill==="text-motion-card";
+  const table=doc.scene_type==="chart"?structuredClone(doc.plan.data):null;
+  let min=0,max=0,captioning=false,bound=false,frame=0;
+  const runs=scenes.map(()=>new Map());
+  if(table){
+    for(const row of table.rows){
+      for(const n of row.slice(1)){min=Math.min(n,min);max=Math.max(n,max)}
+      Object.freeze(row)
+    }
+    Object.freeze(table.rows);Object.freeze(table.series);Object.freeze(table);
+  }
+  function point(r,c){
+    if(!table||!Number.isInteger(r)||!Number.isInteger(c)||!table.rows[r]||!table.series[c])
+      throw Error("数据索引越界");
+    const [label,...values]=table.rows[r],value=values[c], span=max-min||1;
+    return {label,name:table.series[c],value,unit:table.unit,min,max,level:(value-min)/span,zero:-min/span}
+  }
+  // Bind the actual number and unit. The author owns geometry, grouping, timing and meaning.
+  function fact(r,c,x,y){
+    const {value,unit}=point(r,c),s=String(value)+unit;
+    const m=g.measureText(s),z=g.getTransform();
+    const area=Math.abs(z.a*z.d-z.b*z.c);
+    const w=m.width*area/(Math.hypot(z.c,z.d)||1);
+    const h=(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)*area/(Math.hypot(z.a,z.b)||1);
+    bound=true;
+    try{g.fillText(s,x,y)}finally{bound=false}
+    if(!Number.isFinite(h+w)||h<26||w<10*Array.from(s).length||typeof g.fillStyle!=="string")return;
+    const ink=g.fillStyle,alpha=ink.startsWith("rgba(")?parseFloat(ink.split(",").at(-1)):
+      ink.includes("/")?parseFloat(ink.split("/").at(-1)):1;
+    if(!Number.isFinite(alpha)||g.globalAlpha*alpha<.65)return;
+    const key=r+"/"+c,map=runs[stats.indexOf(stat)],last=map.get(key);
+    if(last?.i===frame)return;
+    const n=last?.i===frame-1?last.n+1:1;
+    map.set(key,{i:frame,n});
+    stat.facts??={};stat.facts[key]=Math.max(n,stat.facts[key]||0)
+  }
   let shown="",printed="";
   const exposures=scenes.map(()=>new Map());
   const letters=s=>Array.from(String(s).normalize('NFC').replace(/[^\p{L}\p{N}]/gu,''));
@@ -20,6 +55,9 @@ async function setup({doc, photos, glyphs, fonts}) {
   }
   const fill=g.fillText.bind(g),stroke=g.strokeText.bind(g);
   for(const [k,draw] of [['fillText',fill],['strokeText',stroke]])g[k]=(s,x,y,...rest)=>{
+    if(table&&!bound&&!captioning&&/\p{N}/u.test(s)&&
+       !table.rows.some(row=>row[0]===s)&&!table.series.includes(s)&&s!==table.source&&s!==table.unit)
+      throw Error("数值请用 fact 绑定原表，行名和序列名请原样使用");
     const m=g.measureText(s), z=g.getTransform(), box=[];
     for(let a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
       for(let b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent])box.push(z.transformPoint({x:a,y:b}));
@@ -103,7 +141,8 @@ async function setup({doc, photos, glyphs, fonts}) {
     g.save();g.fillStyle=P.bg;g.fillRect(0,0,W,H);
     g.lineCap=g.lineJoin='round';
     const span=end-start, local=t-start, v=blend(local/span), motion=v**(1/(P.speed||1))
-    window.draw({g,t,i,f,floor,scene,start,end,elapsed:local,progress:v,motion,
+    frame=i;
+    window.draw({table,point,fact,g,t,i,f,floor,scene,start,end,elapsed:local,progress:v,motion,
                  item,lines,cuts,W,H,img,P,write,cache,fonts,safe});
     g.restore();
     if(stat.frames===1||i%6===0||!stat.artFrames)inspectArt();
@@ -124,7 +163,7 @@ async function setup({doc, photos, glyphs, fonts}) {
         return best
       });
       stat.hold=Math.min(...holds)
-    } else {g.save();caption(lines[floor],P);g.restore()}
+    } else {g.save();captioning=true;caption(lines[floor],P);captioning=false;g.restore()}
     return canvas.toDataURL('image/jpeg',.96).split(',')[1]
   };
   window.audit=()=>({edge,stats,artChanged})

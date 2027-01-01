@@ -152,7 +152,8 @@ def protect_output(dest):
 
 
 def author(project):
-    if project.get("schema")=="ppt-motion-course/v2":
+    if project.get("schema")=="ppt-motion-course/v2" or (
+            project.get("schema")=="aixiao-cut/direction-1" and project.get("skill")==PPT):
         return PPT
     if project.get("skill") in (FLIP,BOARD):
         return project["skill"]

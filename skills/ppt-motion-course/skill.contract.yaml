@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: ppt-motion-course
-version: "0.4.0"
+version: "0.5.0"
 kind: workflow
 profile: team
 role: stage-skill
@@ -12,6 +12,10 @@ interaction:
   local_edits: [color, font, stroke, slide_image, voice, page, reset, personal_style]
 
 inputs:
+  - {name: direct, type: path, required: false, description: 本次内容、实测句界与逐页焦点}
+  - {name: audio, type: path, required: false, description: 独立编排的同步成品音轨}
+  - {name: image, type: path, required: false, description: 依次绑定的本次配图}
+  - {name: change, type: string, required: false, description: 按先后顺序传入本次逐页修改}
   - {name: notes, type: path, required: false, description: 按图片顺序的讲解要点}
   - {name: intent, type: string, required: false, description: 三类一句话调用、按页修改、按名保存和换稿调用}
   - name: text
@@ -76,6 +80,7 @@ inputs:
 
   - {name: global_only, type: boolean, required: false, description: 个人模板仅存全局属性}
 outputs:
+  - {name: directed_brief, path: "<out>/brief.json", description: 待宿主完成独立绘制}
   - {name: saved_style, path: "<user-style-dir>/<name>.vNNNN.json", description: 仅显式保存时追加个人模板版本}
   - name: project
     path: "<out>/project.json"

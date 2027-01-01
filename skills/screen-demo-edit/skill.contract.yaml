@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: screen-demo-edit
-version: "1.1.0"
+version: "1.2.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -16,9 +16,10 @@ interaction:
     edit: {name: 已有录屏精剪, styles: [极简浅白风, 科技深色风, "16:9 横版课程风"]}
   defaults: {aspect: "16:9", captions: zh, output_dir: new_project}
 inputs:
+  - {name: review_silences, type: boolean, default: false, description: 用户要求在旧工程重新检查静音操作时启用}
   - {name: intent, type: string, description: 学员对制作目标或修改的描述}
   - {name: source, type: path, description: 用户选择的录屏}
-  - {name: plan, type: path, description: 宿主整理的镜头、讲解及操作}
+  - {name: plan, type: path, description: 本次原录屏的保护时段、构图依据、镜头与提示}
   - {name: narration, type: path, description: 已授权的替换旁白}
   - {name: from_project, type: path, description: 修改所依据的工程}
   - {name: out, type: path, description: 新工程目录}

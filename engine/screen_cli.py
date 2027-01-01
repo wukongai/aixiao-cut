@@ -10,6 +10,7 @@ def run(owner,argv=None):
         p.add_argument('--'+name)
     for name in ('render','preview','restore'):
         p.add_argument('--'+name,action='store_true')
+    if owner==EDIT:p.add_argument('--review-silences',action='store_true')
     a=p.parse_args(argv)
     text=a.intent or (sys.stdin.read().strip() if not sys.stdin.isatty() else '')
     home=Path(a.from_project).resolve() if a.from_project else None
@@ -57,6 +58,10 @@ def run(owner,argv=None):
         a.render=False
     sty=style_from(owner,text,base.get('style'),a.personal,read(a.settings) if a.settings else None)
     files=dict(base.get('files',{}))
+    if owner==EDIT:
+        from .screen_direction import silence_policy
+        if restore and a.review_silences:raise ValueError('恢复与重新检查静音请分开执行')
+        files["cut_policy"]=silence_policy(files,home is not None,a.review_silences)
     for field in ('source','take','captions','model','narration','music'):
         val=getattr(a,field)
         if val:files[field]=str(Path(val).expanduser().resolve(strict=True))
@@ -114,6 +119,9 @@ def run(owner,argv=None):
     if target.exists():raise ValueError('新工程不能覆盖已有文件夹')
     if target.is_relative_to(Path(__file__).resolve().parents[1]):raise ValueError('输出目录必须在 Skill 外')
     if owner==AUTO and not plan.get('steps'):raise ValueError('宿主应先自动整理讲解步骤')
+    from .screen_direction import validate
+    for step in plan.get('steps',[]):
+        validate(step,owner==AUTO,before_capture=True)
     target.mkdir(parents=True,mode=0o700)
     from .screen_sound import build_sound
     from .screen_timing import probe
@@ -132,11 +140,16 @@ def run(owner,argv=None):
         files['take_digest']=digest
         if len(actual.steps)!=len(plan['steps']):raise ValueError('动作数量和讲解不一致')
         save(target/'verification.json',dict(kind=actual.kind,actions=[dict(index=s['index'],action=s.get('action','view'),verified=bool(s.get('verified'))) for s in actual.steps],final_verified=True))
+    else:
+        from .screen_direction import source_id
+        digest=source_id(files['source'])
+        if files.get('source_digest',digest)!=digest:raise ValueError('录屏已变化，请重新看原片编排')
+        files['source_digest']=digest
     clock=build_sound(owner,files,sty,target,plan)
     studio=Studio(files,sty,plan,clock,owner)
     box=studio.text_bounds()
     doc=dict(style=sty,files=files,plan=plan)
-    cfg=dict(skill=owner,version='1.1.0',original=original or doc,**doc)
+    cfg=dict(skill=owner,version='1.2.0',original=original or doc,**doc)
     save(target/'project.json',cfg)
     save(target/'timeline.json',dict(**clock,focus=studio.steps))
     length=clock['duration']
@@ -144,6 +157,10 @@ def run(owner,argv=None):
     if studio.auto:
         ends=studio.starts[1:]+[length]
         beats=[x+(y-x)*.81 for x,y in zip(studio.starts,ends)]
+    for start,end,step in zip(studio.starts,studio.starts[1:]+[length],studio.steps):
+        d=step.get("direction") or {}
+        beats.extend(start+(end-start)*(a+b)/2 for a,b,*_ in d.get("notes",[]))
+        if "compare" in d:beats.append(start+(end-start)*sum(d["compare"])/2)
     pics=[]
     for t in sorted(set(round(min(max(t,0),length-.1),3) for t in beats)):
         im=studio.picture(t)

@@ -123,7 +123,7 @@ def narrative(q):
         if not label or not phrase or len(phrase)<5 or len(phrase)>160:
             raise ValueError(f'请由 Codex 补全第 {i} 步的操作和讲解')
         row=dict(label=label,tip=s.get('tip') or (reason or outcome or '')[:19],say=phrase)
-        for k in ('zoom','pointer','highlight','cue','start'):
+        for k in ('zoom','pointer','highlight','cue','start','direction'):
             if k in s:row[k]=s[k]
         if s.get('selector') in ('@heading','@paragraph','@editor'):
             row.setdefault('zoom',3.4 if s['selector']=='@editor' else 3.1)

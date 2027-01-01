@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: story-book-motion
-version: "1.4.1"
+version: "1.5.0"
 profile: team
 kind: workflow
 role: stage-skill
@@ -15,6 +15,7 @@ interaction:
     code_animation: {name: 代码动画, engine: canvas, styles: [水墨代码动画, 黑白心理漫画代码动画]}
   defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
 inputs:
+  - {name: camera_plan, type: path, required: false, description: 静态插画的本稿绑定、视觉焦点与分幕关键帧}
   - {name: list_styles, type: boolean, description: 按模式查看模板索引}
   - {name: intent, type: string, description: 静态插画运镜或代码动画加故事，画风可选，旧风格名可以推断类型}
   - {name: story, type: path, description: 一段故事、四段文字或含四幕时间轴的 JSON，也可为四段 DOCX}

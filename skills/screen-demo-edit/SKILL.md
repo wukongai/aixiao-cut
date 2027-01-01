@@ -1,6 +1,6 @@
 ---
 name: screen-demo-edit
-version: "1.1.0"
+version: "1.2.0"
 description: 第 05 关已有录屏精剪。用户有录好的操作视频、希望去停顿、保留原声、放大关键操作或将录屏包装成教程时使用。没有原片、要从头操作录制时用 auto-screen-demo。 也可接着修改当前工程、保存个人风格。不用于外发、付费或写入原件。
 ---
 
@@ -23,6 +23,11 @@ description: 第 05 关已有录屏精剪。用户有录好的操作视频、希
 3. 用 --preview --out 新目录。缺字幕时使用本机 whisper-cli 和已安装的中文模型，按保留音频转写后映射回原片，必要时 --model 指定。对照 mix.wav 和原画面复听所有句子，尤其是 review.json 中的可疑词、同音字、按钮名和漏句。由 Codex 将 source-review.srt 的校对副本用 --captions 载入重新预览，保留原片时间轴。review_first 表示还要校对，不能声称已导出。
 4. 安装有中英文数据的 Tesseract 时，取同时间画面中和讲解唯一匹配的文字定位。位置不明就保留全景。只有画面变化时轻推，不添加猜测的点击。检查 review.jpg，必要时用 --plan 补镜头，steps 每步写原片 start 秒数、label、归一化 box 左上右下坐标，可给 span 和 zoom。
 5. 确认预览后从 --from-project 核对过的目录 --intent 导出成片 --render --out 新目录。核查 video.mp4、captions.srt、project.json、timeline.json 和 check.json。抽看切口与高亮，标明保留原声或后配讲解。
+
+## 先看原片再决定镜头
+
+剪静音前自动扫可见区域，画面变化写进 review.json 的 motion_protection，与宿主核对的原片秒数区间 protect 合并。逐段检查微小操作、等待结果、停顿与敏感内容，必要时补保护再预览。变化检测只帮助保留素材，不能证明点击发生。无证据保留全景。换原片重新核对，旧工程不替换源文件。旧工程改色或恢复沿用原剪法。用户明确要求重新检查无声操作时，宿主才用 `--review-silences` 另出预览。
+按[实录编排约定](../../engine/screen_direction.md)为本次讲解选择构图和提示。只改指定步骤，前后步骤与原声音轨要比对。用户已有录屏时不重新操作软件。
 
 ## 风格和修改
 

@@ -12,7 +12,7 @@ from story_render import audio,check_art,digest,stream_canvas,srt
 
 from story_request import resolve,catalog
 from story_routing import selection,ANIMATED
-from story_data import ILLUSTRATION_PRESET
+from story_data import ILLUSTRATION_PRESET, LEGACY_ILLUSTRATION
 DRAW={'D':'water','E':'dot'}
 NAME=r'[\w-]{1,32}'
 SCHEMA='story-book-motion/animation-v2'
@@ -154,7 +154,7 @@ def route(args):
     require(not args.save_preset or re.fullmatch(NAME,args.save_preset),'预设名限 1 到 32 个文字、数字、横线或下划线')
     if args.preset:
         args.spec=load(args.preset)
-        advanced=args.spec.get('schema')!=ILLUSTRATION_PRESET
+        advanced=args.spec.get('schema') not in (ILLUSTRATION_PRESET,LEGACY_ILLUSTRATION)
         if not advanced:require(not args.style,'已选个人插画风格，无需再指定模板')
     elif args.from_project:
         advanced=(args.from_project/'animation.json').is_file()

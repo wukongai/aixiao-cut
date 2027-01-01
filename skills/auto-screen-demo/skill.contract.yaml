@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: auto-screen-demo
-version: "1.1.0"
+version: "1.2.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -18,7 +18,7 @@ interaction:
 inputs:
   - {name: intent, type: string, description: 学员对制作目标或修改的描述}
   - {name: take, type: path, description: 宿主从获准演示页采集的录制轨迹}
-  - {name: plan, type: path, description: 宿主整理的镜头、讲解及操作}
+  - {name: plan, type: path, description: 讲解和核验过的逐步操作，按需附带运镜、风险提示与真实帧对比}
   - {name: narration, type: path, description: 已授权的替换旁白}
   - {name: from_project, type: path, description: 修改所依据的工程}
   - {name: out, type: path, description: 新工程目录}

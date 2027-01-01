@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: mg-data-explainer
-version: "1.2.0"
+version: "1.3.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -17,7 +17,7 @@ interaction:
     explain: {name: 原理解说科普动画, styles: [暖金科普风, 冰蓝科普风]}
   defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
 inputs:
-  - {name: direct, type: path, required: false, description: 宿主按新稿与实测语音组织的独立分镜数据}
+  - {name: direct, type: path, required: false, description: 本片分镜和句界，图表须含经核实的带来源和单位的数据表}
   - {name: intent, type: string, description: 先说制作类型，再选画风，最后给原稿，已有工程可直接续改}
   - {name: plan, type: path, description: 宿主按文案、数据表和因果关系生成的制作单}
   - {name: audio, type: path, description: 授权讲解录音}

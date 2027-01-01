@@ -115,7 +115,13 @@ def build_sound(owner,bundle,sty,out,plan):
         else:
             quiet=silences(audio,sty['threshold'])
             if sum(b-a for a,b in quiet)>length*.96:raise ValueError('有效人声不足，请确认录音')
-            edl=cuts(length,quiet,sty['breath'],plan.get('protect',[]))
+            from .screen_direction import automatic_protection,merge
+            active=bundle.get("cut_policy","activity")=="activity"
+            automatic=automatic_protection(src,length,quiet,float(plan.get('visible_height',1))) if active else []
+            explicit=plan.get('protect',[])
+            if not isinstance(explicit,list):raise ValueError("请给出原片时间轴保护区")
+            protected=merge(automatic+explicit,length) if active else explicit
+            edl=cuts(length,quiet,sty['breath'],protected)
             from .screen_parts import load
             from .screen_request import save
             evidence=load('screen-demo-edit','evidence')
@@ -143,7 +149,8 @@ def build_sound(owner,bundle,sty,out,plan):
                 plan['steps']=steps
             starts=[map_time(float(s['start']),edl) for s in steps]
             report=evidence.audit(out,lines,steps,not bundle.get('captions'))
-            report.update(ocr_frames=len(scans),no_focus=not bool(steps))
+            report.update(ocr_frames=len(scans),no_focus=not bool(steps),
+                          motion_protection=automatic,protection=protected,cut_policy=bundle.get("cut_policy","activity"))
             save(out/'review.json',report)
     duration=len(pcm)/RATE
     if any(not 0<=n<duration for n in starts) or any(b-a<.18 for a,b in zip(starts,starts[1:])):raise ValueError('步骤顺序或时间无效，请核对切口')

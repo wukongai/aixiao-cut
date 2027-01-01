@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from .screen_timing import map_time
+from .screen_direction import sample,validate,ensure
 
 cv2.setNumThreads(3)
 def rgb(hexcolor):
@@ -102,6 +103,31 @@ def mark(im,rect,clr,alpha):
     d=ImageDraw.Draw(p);d.rounded_rectangle((6,6,r-x+7,b-y+7),18,outline=clr,width=5)
     paint(im,channels(p),x-7,y-7,alpha)
 
+def compare_crop(box,frame,tw,th):
+    """Fit the entire verified control in each tile, even on edge-bound targets."""
+    height,width=frame.shape[:2]
+    l,t,r,b=box
+    ensure(0<=l<r<=width and 0<=t<b<=height+.01,"操作前后对照区域超出实际画面")
+    z=min(tw*.82/(r-l),th*.76/(b-t),5.)
+    def offset(a,b,span,out):
+        # Clamp the source window, rather than reusing the moving full-screen camera.
+        if span*z<out:return (out-span*z)/2
+        return min(0,max(out-span*z,(out-z*(a+b))/2))
+    return np.array([[z,0,offset(l,r,width,tw)],[0,z,offset(t,b,height,th)]])
+
+
+def comparison_tiles(pair,rect,raw,tw,th,background):
+    transform=compare_crop(rect,raw,tw,th)
+    tiles=[]
+    for frame in pair:
+        clipped=frame[:raw.shape[0]]
+        ensure(clipped.shape==raw.shape,"对照帧与录屏尺寸不一致")
+        tiles.append(cv2.warpAffine(clipped,transform,(tw,th),flags=cv2.INTER_LINEAR,borderValue=background))
+    ensure(len(tiles)==2 and not np.array_equal(*tiles),
+           "实际显示的前后画面相同，请改用能看到结果的已核验步骤，或取消对照")
+    return tiles
+
+
 class Footage:
     def __init__(self,f):
         self.c=cv2.VideoCapture(str(f));self.rate=self.c.get(5)
@@ -142,14 +168,25 @@ class Take:
         f=cv2.imread(str(self.root/name))
         if f is None:raise ValueError('缺原始录屏帧')
         return f
-    def at(self,j,t,duration):
+    def compare(self,j):
+        row=self.steps[j]
+        a=bisect_right(self.clock,row['at']-1e-6)-1
+        b=bisect_right(self.clock,row['end'])-1
+        ensure(row.get('verified') is True and a>=0 and self.clock[a]>=row['before']
+               and self.clock[b]>row['at'] and self.files[a]!=self.files[b],"本步缺少可区分的操作前后帧")
+        left,right=self.frame(self.files[a]),self.frame(self.files[b])
+        ensure(left.shape==right.shape and not np.array_equal(left,right),"本步前后画面相同或尺寸变化")
+        return left,right
+    def at(self,j,t,duration,sync=None):
         row=self.steps[j]
         a,b=row['before'],row['end']
         # The actual click precedes the resulting text and the final reading pause.
         k=min(.86,duration*.32)
         # Spend the final beats reading the outcome, not stretching the last keystroke.
         finish=min(duration-.04,max(k+.09,min(duration*.68,k+(b-row['at'])*1.28)))
-        v=float(np.interp(t,[0,k,finish,duration],[a,row['at'],max(row['at'],b-.2),b]))
+        if sync:
+            k,finish=(duration*f for f in sync)
+        v=float(np.interp(t,[0,k,finish,duration],[a,row['at'],b if sync else max(row['at'],b-.2),b]))
         point=[np.interp(v,self.moves[:,0],self.moves[:,i])/size for i,size in ((1,self.width),(2,self.height))] if self.moves.size else None
         index=max(0,bisect_right(self.clock,v)-1)
         return self.frame(self.files[index]),point,t-k if row['action'] in ('fill','click','download','type') else -1
@@ -195,7 +232,14 @@ class Studio:
         if self.auto:
             if not self.steps or len(self.steps)!=len(self.src.steps):raise ValueError('讲解步骤和已录动作不一致')
             for j,c in enumerate(self.steps):
-                if not c.get('box'):c['box']=[x/[self.src.width,self.src.height][i%2] for i,x in enumerate(self.src.steps[j]['rect'])]
+                if c.get('direction') or not c.get('box'):c['box']=[x/[self.src.width,self.src.height][i%2] for i,x in enumerate(self.src.steps[j]['rect'])]
+        for j,c in enumerate(self.steps):
+            validate(c,self.auto,self.src.steps[j] if self.auto else None)
+            if c.get('direction'):
+                if c.get('box'):
+                    ensure(self.target(c,j)[3]<=self.crop,"目标超出可见录屏")
+                if 'compare' in c['direction']:
+                    self.src.compare(j)
         self.lines=clock['lines']
         self.receipt=[]
         if self.auto and plan.get('show_export') and (self.src.root/'result.txt').is_file():
@@ -227,6 +271,10 @@ class Studio:
                 add(item.get('label'),960,68,750,32)
             for _,_,line in self.lines:add(line,960,996,1660,48)
             if self.receipt:bounds.append((572,534,1351,902))
+        for step in self.steps:
+            for _,_,note in (step.get('direction') or {}).get('notes',[]):
+                if self.tall:add(note,518,1259,784,36)
+                else:add(note,960,68,750,32)
         l,t,r,b=map(list,zip(*bounds))
         envelope=[min(l),min(t),max(r),max(b)]
         if self.tall:
@@ -257,8 +305,10 @@ class Studio:
         length=(self.starts[j+1] if j+1<len(self.starts) else self.time['duration'])-(self.starts[j] if j>=0 else 0)
         opt=self.s['steps'].get(str(j+1),{})
         accent=opt.get('accent',self.s['accent'])
+        design={} if in_hook else step.get('direction') or {}
+        fraction=min(1,local/max(.001,length))
         if self.auto:
-            raw,mouse,click=self.src.at(j,length if in_hook else local,length)
+            raw,mouse,click=self.src.at(j,length if in_hook else local,length,design.get('sync'))
             if in_hook:
                 length=hook['duration']+1
                 local=t+.65
@@ -288,6 +338,10 @@ class Studio:
             if not step.get('highlight',True):active=0
             base=float(step.get('zoom',2.3 if self.tall else 1.75))
             desired=opt.get('zoom',min(5,max(1,base*self.s['zoom']/1.75)))
+            if design:
+                power,amount,emphasis=sample(design['points'],fraction)
+                active=emphasis if step.get("highlight",True) else 0
+                desired=opt.get("zoom",amount)
             goal=min(home*desired,w*.84/(r-x),h*.80/(b-y))
             z=max(home,home+(goal-home)*power)
             for_center=lambda v,size,extent: min(size-extent/2,max(extent/2,v)) if size>=extent else size*.5
@@ -309,7 +363,21 @@ class Studio:
                 p=click/.46
                 cv2.circle(screen,(int(px),int(py)),int(14+48*easing(p)),(238,106,26),max(1,5-int(p*5)),cv2.LINE_AA)
             paint(screen,cursor(),px-3,py-3)
-        if self.receipt and j==len(self.steps)-1 and local>2.0:
+        compare=design.get("compare")
+        if compare and compare[0]<=fraction<compare[1]:
+            # Same transform for both real frames. No pointer, invented UI, or simulated action.
+            screen[:]=cb
+            # For comparison return to the actual anchor, not a shifted or transitioning zoom.
+            rect=[a*(W if k%2==0 else H) for k,a in enumerate(step["box"])]
+            bw,bh=(w-28,h//2-86) if self.tall else ((w-42)//2,h-86)
+            tiles=comparison_tiles(self.src.compare(j),rect,raw,bw,bh,cb)
+            for n,tile in enumerate(tiles):
+                left=14 if self.tall else 14+n*(bw+14)
+                top=72+(n*(h//2) if self.tall else 0)
+                screen[top:top+bh,left:left+bw]=tile
+                label(screen,left+bw*(.455 if self.tall else .5),top-36,("操作前","操作后")[n],
+                      "#ffffff","#152345fa",26,260)
+        elif self.receipt and j==len(self.steps)-1 and local>2.0:
             a=easing((local-2.0)/.36)
             wide=760 if self.tall else 860
             box=Image.new('RGBA',(wide,338))
@@ -323,9 +391,13 @@ class Studio:
         win=im[self.y:self.y+h,self.x:self.x+w]
         for part,m in self.mask:screen[part]=win[part]*(1-m)+screen[part]*m
         win[:]=screen
-        show=self.auto or local<float(step.get('span',3.6))
+        show=self.auto or bool(design) or local<float(step.get('span',3.6))
         topic=step.get('label','') if show else ''
         row=step.get('tip','') if show else ''
+        note=next((txt for a,b,txt in design.get('notes',[]) if a<=fraction<b),None)
+        if note:
+            if self.tall:row=note
+            else:topic=note
         if self.tall:
             if topic:
                 if len(self.steps)<=10 and not in_hook:
@@ -334,7 +406,7 @@ class Studio:
                         l=int(147+ix*unit);cv2.line(im,(l,1132),(int(l+unit-16),1132),color(accent if ix<=j else '#768399'),7,cv2.LINE_AA)
                 label(im,518,1190,topic,accent,None,46,784)
             if row:label(im,518,1259,row,self.s['ink'],None,36,784)
-        elif t<2.92 and not self.auto:
+        elif t<2.92 and not self.auto and not note:
             sec=self.time['source_duration']
             text=f"{sec:.0f} 秒  →  {self.time['duration']:.1f} 秒"
             label(im,321,133,text,'#ffffff','#172145f5',39,448,alpha=easing((2.92-t)/.29))

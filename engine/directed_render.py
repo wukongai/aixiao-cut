@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess as sp
 import json
 from engine.course_edits import FONTS
-from engine.direction import (BOARD, FLIP, VERSION, SKILLS_ROOT, looks, fingerprint, read, write,
+from engine.direction import (BOARD, FLIP, PPT, MG, VERSION, SKILLS_ROOT, looks, fingerprint, read, write,
                               medium, require, sound_duration)
 
 
@@ -22,6 +22,10 @@ class Director:
 def verify(doc, director):
     require(isinstance(director, Director) and director.javascript.strip(), "需要宿主为本稿设计并审核绘制函数")
     require(doc["schema"] == VERSION, "未知工程")
+    if doc["skill"]==MG:
+        mode="chart" if "data" in doc["plan"] else "explain"
+        require(doc.get("scene_type","explain")==mode and doc["style"]["scene_type"]==mode,
+                "图表、原理解说、画风不匹配，请核对原始分镜")
     key = {k:doc[k] for k in ("schema","skill","framesize","fps","audio_mode","plan")}
     a = medium(doc["audio"]["path"])
     photos = [medium(x["path"],True) for x in doc["images"]]
@@ -32,7 +36,7 @@ def verify(doc, director):
 
 
 def glyphs(doc):
-    if doc["skill"] != BOARD:
+    if doc["skill"] not in (BOARD,PPT):
         return {}
     wanted=set(''.join(s.get("write","") for s in doc["plan"]["scenes"]))
     result={}
@@ -57,10 +61,16 @@ def check_stats(d, stats, *, preview=False):
                 require(got.get('hold',0)>=8,'本页原文字数或完整停留时间不足，请检查文字动效')
         else:
             require(got["labels"] == got["frames"], "字幕丢帧")
-        if d["skill"]==BOARD and s.get("write"):
+        if d["skill"] in (BOARD,PPT) and s.get("write"):
             require(got["strokes"]>0, "本幕未执行书写")
-        if d["skill"]==FLIP:
-            require(set(s["images"]) <= set(got["images"]), "分镜所需照片未绘制")
+        if d["skill"] in (FLIP,PPT):
+            require(set(s.get("images",())) <= set(got["images"]), "分镜所需照片未绘制")
+    if d.get("scene_type")=="chart":
+        data=d["plan"]["data"]
+        for i in range(len(data["rows"])):
+            for j in range(len(data["series"])):
+                require(any(s.get("facts",{}).get(f"{i}/{j}",0)>=(1 if preview else 8) for s in stats),
+                        f"第 {i+1} 行第 {j+1} 个数值缺少可读停留，请核对图表或分段")
 
 
 def render(doc, director, target, *, preview=False):
@@ -83,6 +93,9 @@ def render(doc, director, target, *, preview=False):
     checks=set(samples)|{0,count-1}
     if preview:
         checks.update(min(count-1,math.ceil(t*fps)) for t in cuts[:-1])
+        if doc.get("scene_type")=="chart":
+            # A value readable for eight frames may sit between sentence samples.
+            checks.update(range(0,count,8))
     movie=out/"rendering.mp4"
     fail=[]
     with sync_playwright() as pw:
@@ -120,7 +133,7 @@ def render(doc, director, target, *, preview=False):
         require(report["artChanged"],"全片画面静止，请检查绘制时钟和动态内容")
     if not preview:
         require(status==0,"视频编码失败")
-        if doc["skill"]==BOARD:
+        if doc["skill"] in (BOARD,PPT):
             for scene,record in zip(plan["scenes"],report["stats"]):
                 require(set(scene.get("write","")) <= set(record["written"]),"书写词缺失")
         streams=json.loads(sp.check_output(["ffprobe","-v","error","-show_streams","-of","json",str(movie)]))["streams"]
@@ -135,8 +148,8 @@ def render(doc, director, target, *, preview=False):
     project=dict(doc,author_sha=revision)
     if doc["skill"]=="text-motion-card":
         project["scene_type"]="typography"
-    elif doc["skill"] not in (BOARD,FLIP):
-        project["scene_type"]="explain"
+    elif doc["skill"] not in (BOARD,FLIP,PPT):
+        project["scene_type"]=doc.get("scene_type","explain")
     write(out/"project.json",project)
     (out/"drawing.txt").write_text(director.javascript,encoding="utf8")
     report.update(preview=preview,cut_id=doc["cut_id"],author_sha=revision)

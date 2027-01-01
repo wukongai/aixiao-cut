@@ -11,7 +11,7 @@ from story_data import EXT, numbered, story, require, scene, visual_plan, edit, 
 import performance
 from story_request import read_source, parse_request, catalog, ChoiceNeeded
 from story_routing import selection, style_menu
-from story_data import illustration_preset, restore_illustration
+from story_data import illustration_preset, restore_illustration, reframe
 from story_render import audio,make_project,check_art,render,srt,digest
 
 
@@ -26,6 +26,7 @@ def parse():
     p.add_argument('--mode',help='style 只锁画风 | character 固定角色 | fixed 复用旧片分镜')
     p.add_argument('--design',type=Path,help='宿主按稿创作的四幕图层 JSON')
     p.add_argument('--preset',type=Path)
+    p.add_argument('--camera-plan',type=Path,help='本稿看图后设计的分幕运镜路径')
     p.add_argument('--save-preset',metavar='NAME')
     p.add_argument('--direction',help='局部调整，例如第三幕慢一点')
     p.add_argument('--pictures',type=Path)
@@ -79,6 +80,8 @@ def main(args):
             print(json.dumps(exc.result,ensure_ascii=False))
             return
     advanced=route(args)
+    require(not args.camera_plan or not (advanced or args.voice_only or args.reset),
+            '自定义运镜仅用于静态插画的新稿或续改')
     data=read_source(args)
     if data is not None and 'lines' not in data:
         print(json.dumps(data,ensure_ascii=False))
@@ -116,7 +119,7 @@ def main(args):
             require(not premixed and args.music,'原工程只保留整轨混音，需原分轨才能只换配音')
         else:
             args.mix=original_audio
-        if args.style: looks=[scene(args.style,i) for i in range(4)]
+        if args.style: looks=edit(looks,["style="+args.style])
     else:
         require(not args.reset,'恢复需要提供 --from-project')
         looks=restore_illustration(args.spec) if args.preset else [scene(args.style or 'A',i) for i in range(4)]
@@ -130,6 +133,10 @@ def main(args):
     # Spoken pacing changes when the camera arrives. Keep the approved framing.
     local=[e.replace('speed=','pace=') for e in direction(args.direction)] if args.direction else []
     looks=edit(looks,args.edit+local)
+    tracks=load(args.camera_plan) if args.camera_plan else {}
+    if args.camera_plan:
+        require(tracks and (args.from_project or set(tracks)==set("1234")), "新稿需按实际四图逐幕编排")
+    looks=reframe(looks,images,data['lines'],tracks)
     plan=visual_plan(data,looks,images)
     plan.update(style=looks[0]['style_code'],**selection(looks[0]['style_code'],catalog()),lines=data['lines'])
     plan['voice']=performance.selection(args,data['lines'])

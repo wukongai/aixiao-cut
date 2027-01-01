@@ -182,7 +182,10 @@ def main(argv: list[str] | None = None) -> int:
         decision=None
         target=PPT
         if args.from_project:
-            target=author(read_project(args.from_project))
+            source=read_project(args.from_project)
+            target=author(source)
+            if target==PPT and source.get("schema")=="aixiao-cut/direction-1":
+                raise ValueError("独立创作工程沿用原分镜、音轨和已审绘制函数，用 --direct 续改")
         elif intent:
             decision=select_course(intent,default=PPT)
             if not decision or decision["status"]!="matched":

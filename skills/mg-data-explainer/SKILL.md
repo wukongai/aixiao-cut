@@ -1,6 +1,6 @@
 ---
 name: mg-data-explainer
-version: "1.2.0"
+version: "1.3.0"
 author: aixiao-cut
 display_name: 数据与原理动画
 display_name_en: Animated Data and Science
@@ -28,7 +28,9 @@ description: 学员点名 mg-data-explainer 或用 MG 指定动画类型，或�
 
 ## 输入、步骤与输出
 
-原理解说新稿默认按[逐稿创作](../../engine/directed_motion.md)用 `--direct`。先推演原因、变化、结果，再决定二维或空间表达。允许为当前机制编写新的投影、路径、绘制和视角，检验关键状态和推导，自制画面标为示意。原有图元与空间例片只用于适合该做法的旧工程。数据图表维持原有验证。
+数据图表新稿默认用 `--direct`。先看原表和讲解意图，核对来源和单位，缺数先问。单对象趋势无需第二组。每个数值绑定原表，图形和运动根据比较、分布或变化关系独立设计。新稿重新编排，保留已选视觉。旧片原样复现才用 pair 或 series。口播精剪交给对应入口。
+
+原理解说新稿默认按[逐稿创作](../../engine/directed_motion.md)用 `--direct`。先推演原因、变化、结果，再决定二维或空间表达。允许为当前机制编写新的投影、路径、绘制和视角，检验关键状态和推导，自制画面标为示意。原有图元与空间例片只用于适合该做法的旧工程。图表按下方约定核对数据与结论。
 
 WorkBuddy 制作前加载 @references/production.md 并核查本机执行能力。交付前实际播放 MP4，不能把工程文件当成片。
 

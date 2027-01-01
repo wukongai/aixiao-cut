@@ -14,13 +14,20 @@ function page(k,t,alpha){
  const start=cuts[k]-xf[k],end=cuts[k+1]+xf[k+1],im=imgs[k],u=clamp((t-start)/(end-start)),
  pace=looks[k].pace??1,p=pace===1?u:u*pace/(1+(pace-1)*u),ease=p*.42+smooth(p)*.58;
  if(!im.naturalWidth) return;
- const [z0,z1,x0,x1,y0,y1]=shots[k],z=lerp(z0,z1,ease),scale=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,
- w=scale*im.naturalWidth,h=scale*im.naturalHeight,x=(W-w)*lerp(x0,x1,ease),y=(H-h)*lerp(y0,y1,ease);
+ const [z0,z1,x0,x1,y0,y1]=shots[k],keys=looks[k].path?.points;
+ let z=lerp(z0,z1,ease),ax=lerp(x0,x1,ease),ay=lerp(y0,y1,ease);
+ if(keys){
+   const j=Math.min(keys.length-2,keys.findLastIndex(a=>a[0]<=p)),a=keys[j],b=keys[j+1];
+   const q=smooth((p-a[0])/(b[0]-a[0]));
+   [z,ax,ay]=[1,2,3].map(n=>lerp(a[n],b[n],q));
+ }
+ const scale=Math.max(W/im.naturalWidth,H/im.naturalHeight)*z,
+ w=scale*im.naturalWidth,h=scale*im.naturalHeight,x=(W-w)*ax,y=(H-h)*ay;
  c.save();c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(im,x,y,w,h);
  c.restore()
 }
 function mote(t) {
- const amount=looks[sceneAt(t)].particles;if(!amount)return;
+ const look=looks[sceneAt(t)],amount=look.particles;if(!amount||look.path)return;
  c.save();c.globalCompositeOperation="screen";
  for(let j=0;j<21;j++){
    const px=Math.sin(j*9.35)*492+531+Math.sin(t*.32+j)*38, py=(j*101+H+400-t*(6+j%5))%H;

@@ -63,6 +63,12 @@ bash install.sh --apply
 
 宿主在工作台的 Python 环境启用 `screen` 依赖组，检查中文字体、FFmpeg 和 ffprobe。已有视频可配套 SRT 或用本机 whisper-cli 和中文模型转写。自动录制公开网页需要隔离环境中的 Node、Playwright 与配套 Chromium。桌面软件需要另有授权的宿主实录能力。语音使用已获授权的旁白或本地中文合成。环境缺失时先说明，禁止用仿制界面代替录制。
 
+### 第 07 关实拍卡点快剪
+
+打开含 5–8 段实拍的目录，告诉 [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md#学员怎么说) 想做实拍卡点快剪，选一种风格并给一句标题。比如“用 vlog-beat-cut 的高燃强鼓点卡点风，把文件夹里的实拍剪成卡点短视频，片头标题用【傍晚出发】”。还可以选日系胶片治愈风、好物种草弹窗风。宿主先看图确认主体和可见特征，程序按节拍选段，支持环境声、局部调色和个人风格。详见[看样与导出](skills/vlog-beat-cut/references/production.md)。
+
+运行环境使用 Python 3.10 及以上、`vlog` 依赖组、FFmpeg、ffprobe 和中文字体。可用 python3 -m pip install ".[vlog]" 安装这组 Python 依赖。首次安装早于本入口的用户需要更新本地套件。
+
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
 打开任意一个关卡目录（如 `skills/text-motion-card/`），都能直接看到工程化分层：
@@ -95,6 +101,7 @@ aixiao-cut/
 │   │   ├── scripts/                   # assets 优先读 / 缺图渲染 / 声画对齐脚本
 │   │   └── tests/                     # 本关回归测试
 │   ├── screen-demo-edit/              # 第 05 关，已有录屏精剪
+│   ├── vlog-beat-cut/                 # 第 07 关，实拍卡点快剪
 │   ├── auto-screen-demo/              # 第 05 关，自动录制操作教程
 │   ├── mg-data-explainer/             # 第 04 关，动态图表和原理解说
 │   ├── story-book-motion/             # 第 03 关，静态插画运镜或代码动画
@@ -123,7 +130,9 @@ aixiao-cut/
 | 第 04 关 | [mg-data-explainer](skills/mg-data-explainer/SKILL.md) | 图表与原理 | 图表选深黑或浅白，原理选暖金或冰蓝 | 连贯中文讲解和字幕 | v1.1.0 |
 | 第 05 关 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) | 已有录屏精剪 | 浅白、深色、横版课程 | 优先原音轨 | v1.0.0 |
 | 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.0.0 |
-| 第 06–14 关 | 逐关递增 | 空镜 / 卡点 / 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
+| 第 06 关 | 空镜解说 | 待发布 | — | — | ⏳ |
+| 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.0.0 |
+| 第 08–14 关 | 逐关递增 | 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）
 

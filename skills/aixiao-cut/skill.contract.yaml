@@ -1,12 +1,12 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.7.0"
+version: "0.9.0"
 kind: orchestrator
 profile: team
 role: orchestrator
 
 inputs:
-  - {name: from_project, type: path, required: false, description: 按第 02、04 或 05 关已有工程确定编辑归属}
+  - {name: from_project, type: path, required: false, description: 按第 02、04、05 或 07 关已有工程确定编辑归属}
   - name: user_intent
     type: string
     required: true
@@ -25,6 +25,8 @@ outputs:
     description: install.sh --dry-run 预览计划或 --apply 执行结果
 
 delegates:
+  - skill: vlog-beat-cut
+    when: 第 07 关以已有实拍素材按音乐剪辑、调色、做标签或修改同类工程
   - skill: screen-demo-edit
     when: 已录好的软件操作视频，需要剪停顿、跟随放大和字幕
   - skill: auto-screen-demo
@@ -71,7 +73,7 @@ templates:
 
 tests:
   - path: tests/self-test.json
-    purpose: 校验总控路由脚本对第 01/02/03/04/05 关及未知形态的确定性输出
+    purpose: 校验总控路由脚本对第 01/02/03/04/05/07 关及未知形态的确定性输出
 
 evaluation:
   score_scope: structural_readiness

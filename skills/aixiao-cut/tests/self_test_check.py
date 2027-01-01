@@ -150,6 +150,21 @@ def main() -> int:
         result=route_intent('帮我录屏后剪好，科技深色风'+sep+body)
         assert result['matched_skill']=='auto-screen-demo' and result['manuscript']==body
     count+=24
+    for cmd,owner in [('国风新中式水墨+她把实拍剪成卡点短视频。','story-book-motion'),
+                      ('水墨，故事里她在剪卡点 Vlog。','story-book-motion'),
+                      ('用 MG 做原理解说科普动画+什么是实拍卡点？','mg-data-explainer')]:
+        assert route_intent(cmd).get('matched_skill')==owner
+        count+=1
+    assert route_intent('把手机实拍剪成卡点 Vlog，标题用【PPT课件】。').get('matched_skill') in (None,'vlog-beat-cut')
+    count+=1
+    sub=(SKILL_DIR.parent/'vlog-beat-cut/scripts/vlog_route.py').is_file()
+    for style in ('高燃强鼓点卡点风','日系胶片治愈风','好物种草弹窗风'):
+        r=route_intent('用 vlog-beat-cut 的'+style+'剪实拍，片头标题用【如何录屏】。')
+        if sub:
+            assert r['matched_skill']=='vlog-beat-cut' and r['style_name']==style and r['manuscript']=='如何录屏'
+        else:
+            assert r['status']=='needs_input' and '入口' in r['reason']
+        count+=1
     print(
         json.dumps(
             {

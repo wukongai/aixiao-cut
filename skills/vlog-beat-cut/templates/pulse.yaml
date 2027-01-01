@@ -1,0 +1,55 @@
+{
+  "id": "vlog-pulse",
+  "skill": "vlog-beat-cut",
+  "category": "实拍卡点快剪",
+  "scene_type": "footage",
+  "style_code": "A",
+  "display_name": "高燃强鼓点卡点风",
+  "aliases": [
+    "高燃",
+    "强鼓点",
+    "燃系"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#DEFF51",
+    "grade": {
+      "saturation": 1.04,
+      "contrast": 1.07,
+      "warm": -1.5,
+      "lift": 0.008
+    }
+  },
+  "typography": {
+    "layout": "pulse"
+  },
+  "audio": {
+    "mode": "instrumental",
+    "music": "pulse.m4a",
+    "bpm": 144,
+    "offset": 0.371
+  },
+  "rhythm": {
+    "beats": 3,
+    "pattern": [
+      3,
+      2.5,
+      3.5,
+      3,
+      3,
+      2.5,
+      3.5,
+      3
+    ]
+  },
+  "motion": "snap"
+}

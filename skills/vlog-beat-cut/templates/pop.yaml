@@ -1,0 +1,55 @@
+{
+  "id": "vlog-pop",
+  "skill": "vlog-beat-cut",
+  "category": "实拍卡点快剪",
+  "scene_type": "footage",
+  "style_code": "C",
+  "display_name": "好物种草弹窗风",
+  "aliases": [
+    "种草",
+    "卖点弹窗",
+    "好物弹窗"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#FF6035",
+    "grade": {
+      "saturation": 0.94,
+      "contrast": 1.02,
+      "warm": 0.7,
+      "lift": 0.021
+    }
+  },
+  "typography": {
+    "layout": "pop"
+  },
+  "audio": {
+    "mode": "instrumental",
+    "music": "pop.m4a",
+    "bpm": 120,
+    "offset": 1.944
+  },
+  "rhythm": {
+    "beats": 4,
+    "pattern": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4
+    ]
+  },
+  "motion": "detail"
+}

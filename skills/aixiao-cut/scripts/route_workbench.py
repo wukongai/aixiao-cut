@@ -21,6 +21,26 @@ from story_routing import choose, separate, scene_question
 
 STORY_STYLES = json.loads(Path(__file__).with_name('story-styles.json').read_text(encoding='utf-8'))
 
+def vlog_entry(text, project, header):
+    path=kit/'skills'/'vlog-beat-cut'/'scripts'
+    missing=dict(status='needs_input',matched_skill=None,reason='请检查本地实拍卡点快剪入口和模板。')
+    selector=re.split(r'[：:\n+＋]|(?:片头)?标题',header,maxsplit=1)[0]
+    trigger=re.search(r'vlog-beat-cut|第\s*(?:0?7|七)\s*关|实拍卡点|卡点短视频|强鼓点卡点风|日系胶片治愈风|好物种草弹窗风|卡点\s*vlog|(?:手机|实拍|随手拍|开箱|探店|vlog).{0,16}(?:鼓点|按动作|卡点|快剪)',selector)
+    if not trigger and (choose(selector,STORY_STYLES) or re.search(r'原理解说|代码微课|图片翻页|录制实操|空镜混剪解说',selector)):
+        return None
+    if (path/'vlog_route.py').is_file() and (path/'run.py').is_file():
+        if str(path) not in sys.path:
+            sys.path.insert(0,str(path))
+        try:
+            from vlog_route import route as vlog_route, split
+            if len(header)<len(split(text)[0]) and not vlog_route(header):
+                return None
+            return vlog_route(text,project)
+        except (ImportError,ValueError,OSError,KeyError,TypeError,SyntaxError):
+            return missing if trigger else None
+    return missing if trigger else None
+
+
 ROUTE_RULES = [
     {
         "skill": "text-motion-card",
@@ -87,7 +107,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo"],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo","vlog-beat-cut"],
         }
 
     command, content = split_course(text)
@@ -97,6 +117,15 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
     # Inspect just the first command, even when the material mentions a different Skill.
     mg_head,mg_body=split_mg(text,MG_STYLES)
     narrow=min([command,story_head,mg_head if mg_body else text],key=len).strip().lower()
+    vlog=vlog_entry(text,from_project,narrow)
+    if vlog is not None:
+        return vlog
+    if (from_project and not any(w in narrow for w in OUT_OF_SCOPE_KEYWORDS + ROUTE_RULES[-1]['keywords'])
+            and re.search(r'(?:改为|改成|切到|换成|转为).{0,6}(?:录制实操|已有录屏精剪|全自动录屏)',narrow)):
+        target=route_screen(narrow.replace('录制实操','自动录屏'))
+        if target:
+            target['manuscript']=split_recording(text)[1]
+            return target
     screen_name=any(n in narrow for n in ('screen-demo-edit','auto-screen-demo'))
     named_elsewhere=any(n in narrow for n in [*(x['skill'] for x in ROUTE_RULES),*TYPES,'mg-data-explainer'])
     recording_header,recording_content=split_recording(text)
@@ -147,7 +176,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
                 from engine.course_presets import read_project, author
                 owner=author(read_project(Path(from_project)))
             except (ImportError, OSError, ValueError, TypeError, AttributeError):
-                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02、04 或 05 关工程")
+                return dict(status="needs_input", matched_skill=None, reason="请指定可编辑的第 02、04、05 或 07 关工程")
             return dict(status="matched", matched_skill=owner, scene_name=TYPES[owner], stage="第 02 关",
                         edit=text, manuscript="", next_step="沿用所选工程处理原话，不修改套件。")
         if re.search(SAVE,command) and not course:
@@ -212,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
-    parser.add_argument("--from-project",type=Path,help="第 02、04 或 05 关已有工程，按原类型处理后续操作")
+    parser.add_argument("--from-project",type=Path,help="第 02、04、05 或 07 关已有工程，按原类型处理后续操作")
     args = parser.parse_args(argv)
 
     intent = args.intent

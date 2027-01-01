@@ -1,0 +1,49 @@
+{
+  "id": "vlog-film",
+  "skill": "vlog-beat-cut",
+  "category": "实拍卡点快剪",
+  "scene_type": "footage",
+  "style_code": "B",
+  "display_name": "日系胶片治愈风",
+  "aliases": [
+    "日系",
+    "胶片治愈",
+    "胶片风"
+  ],
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 24
+  },
+  "safe_area": {
+    "top": 0.15,
+    "bottom": 0.22,
+    "right": 0.15
+  },
+  "palette": {
+    "accent": "#F5C080",
+    "grade": {
+      "saturation": 0.85,
+      "contrast": 0.94,
+      "warm": 5.5,
+      "lift": 0.025
+    }
+  },
+  "typography": {
+    "layout": "film"
+  },
+  "audio": {
+    "mode": "instrumental",
+    "music": "film.m4a",
+    "bpm": 90,
+    "measured_offsets_seconds": {"8": 0.05},
+    "offset": 0.01
+  },
+  "rhythm": {
+    "beats": 4,
+    "pattern": [
+      4
+    ]
+  },
+  "motion": "push"
+}

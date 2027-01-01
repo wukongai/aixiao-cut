@@ -77,6 +77,14 @@ def test_repo_has_no_private_paths_or_secrets():
         for f in files:
             if "__pycache__" in f.parts or f.suffix in {".pyc", ".mp4", ".wav", ".png"}:
                 continue
-            text = f.read_text(encoding="utf-8")
+            if f.suffix == ".m4a":
+                # Inspect tags for private material without decoding AAC as UTF-8.
+                text = subprocess.check_output([
+                    "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+                    "-format_whitelist", "mov", "-show_entries", "format_tags:stream_tags",
+                    "-of", "json", str(f)
+                ], text=True, timeout=15)
+            else:
+                text = f.read_text(encoding="utf-8")
             for bad in forbidden:
                 assert bad not in text, f"检测到禁止公开的私有/敏感片段 '{bad}' 于 {f}"

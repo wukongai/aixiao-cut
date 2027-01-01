@@ -1,6 +1,6 @@
 ---
 name: mg-data-explainer
-version: "1.1.0"
+version: "1.2.0"
 author: aixiao-cut
 display_name: 数据与原理动画
 display_name_en: Animated Data and Science
@@ -27,6 +27,8 @@ description: 学员点名 mg-data-explainer 或用 MG 指定动画类型，或�
 只说 MG 且未选作品时，先问做动态图表还是原理解说。两种类型并列、指定风格不属于所选类型时，先核对。明确类型后只用其下的模板。旧版仅指定风格的说法仍兼容，旧名「原理解说科普风」沿用原理模板。缺少数据或内容只问缺项，分镜和工程参数由宿主准备。
 
 ## 输入、步骤与输出
+
+原理解说新稿默认按[逐稿创作](../../engine/directed_motion.md)用 `--direct`。先推演原因、变化、结果，再决定二维或空间表达。允许为当前机制编写新的投影、路径、绘制和视角，检验关键状态和推导，自制画面标为示意。原有图元与空间例片只用于适合该做法的旧工程。数据图表维持原有验证。
 
 WorkBuddy 制作前加载 @references/production.md 并核查本机执行能力。交付前实际播放 MP4，不能把工程文件当成片。
 

@@ -1,0 +1,101 @@
+// This file handles the clock, measured captions, source images, ink and checking.
+// The host supplies draw(frame). No motion instructions are parsed from the input JSON.
+async function setup({doc, photos, glyphs, fonts}) {
+  const {plan:{cuts,lines,scenes}, framesize:[W,H], fps, palettes}=doc;
+  const img=await Promise.all(photos.map(async src=>{let p=new Image();p.src=src;await p.decode();return p}));
+  const canvas=document.querySelector('canvas');canvas.width=W;canvas.height=H;
+  const g=canvas.getContext('2d',{alpha:false});
+  const safe=[W*.06,H*.15,W*.85,H*.78], cache=new Map();
+  const stats=scenes.map(()=>({frames:0,artFrames:0,strokes:0,written:{},letters:0,images:[],texts:0,labels:0}));
+  const allowed=scenes.map(a=>a.write||"").join("");
+  let stat, now, edge=[W,H,W,H];
+  function bounds(l,t,r,b,s){
+    if(![l,t,r,b].every(Number.isFinite)||l<safe[0]||t<safe[1]||r>safe[2]||b>safe[3])
+      throw Error("文字越界 "+now+"s "+s+" "+[l,t,r,b].map(Math.round).join(","));
+    edge=[Math.min(edge[0],l),Math.min(edge[1],t),Math.min(edge[2],W-r),Math.min(edge[3],H-b)]
+  }
+  const fill=g.fillText.bind(g),stroke=g.strokeText.bind(g);
+  for(const [k,draw] of [['fillText',fill],['strokeText',stroke]])g[k]=(s,x,y,...rest)=>{
+    const m=g.measureText(s), z=g.getTransform(), box=[];
+    for(let a of [x-m.actualBoundingBoxLeft,x+m.actualBoundingBoxRight])
+      for(let b of [y-m.actualBoundingBoxAscent,y+m.actualBoundingBoxDescent])box.push(z.transformPoint({x:a,y:b}));
+    bounds(Math.min(...box.map(p=>p.x)),Math.min(...box.map(p=>p.y)),Math.max(...box.map(p=>p.x)),Math.max(...box.map(p=>p.y)),s);
+    stat.texts++;draw(s,x,y,...rest)
+  }
+  const small=document.createElement('canvas');small.width=72;small.height=96;
+  const sample=small.getContext('2d',{willReadFrequently:true});
+  let firstArt=null,artChanged=false;
+  function inspectArt(){
+    // Sample before the shared subtitles so empty frames with moving captions cannot pass.
+    sample.drawImage(canvas,0,0,72,96);
+    const m=sample.getImageData(0,0,72,96).data;
+    let detail=0,change=0;
+    if(!firstArt)firstArt=m;
+    for(let i=0;i<m.length;i+=4){
+      if(Math.abs(m[i]-m[0])+Math.abs(m[i+1]-m[1])+Math.abs(m[i+2]-m[2])>20)detail++;
+      if(Math.abs(m[i]-firstArt[i])+Math.abs(m[i+1]-firstArt[i+1])+Math.abs(m[i+2]-firstArt[i+2])>20)change++;
+    }
+    if(detail>8)stat.artFrames++;
+    if(change>8)artChanged=true;
+  }
+  const drawImage=g.drawImage.bind(g);
+  g.drawImage=(photo,...args)=>{const i=img.indexOf(photo);if(i>=0&&!stat.images.includes(i))stat.images.push(i);drawImage(photo,...args)}
+  const blend=v=>Math.max(0,Math.min(1,v));
+  function write(text,x,y,size,progress,color,weight=1){
+    if(progress<=0)return;
+    const chars=Array.from(text),total=chars.reduce((a,c)=>a+glyphs[c].length,0);
+    let left=total*blend(progress);
+    g.save();g.strokeStyle=color;g.lineJoin=g.lineCap='round';
+    for(let [k,c] of chars.entries()){
+      if(left<=0)break;
+      if(!allowed.includes(c))throw Error('本稿缺少书写词 '+c)
+      stat.written[c]=true;
+      let ox=x+(k-chars.length/2)*size,oy=y-size/2;
+      const z=g.getTransform(),box=[];
+      for(let x of [ox,ox+size])for(let y of [oy,oy+size])box.push(z.transformPoint({x,y}));
+      bounds(Math.min(...box.map(p=>p.x)),Math.min(...box.map(p=>p.y)),
+             Math.max(...box.map(p=>p.x)),Math.max(...box.map(p=>p.y)),c);
+      stat.letters++;
+      for(const points of glyphs[c]){
+        if(left<=0)break;
+        let len=blend(left--)*(points.length-1);
+        g.beginPath();g.lineWidth=size*.057*weight;
+        for(let j=0;j<=Math.ceil(len);j++){
+          const [a,b]=points[j], [u,v]=points[Math.max(j-1,0)], q=blend(j-len);
+          g.lineTo(ox+size*(a+(u-a)*q)/1024,oy+size*(910-b-(v-b)*q)/1024)
+        }
+        g.stroke();stat.strokes++;
+      }
+    }
+    g.restore()
+  }
+  function caption(s,pal){
+    s=s.replace(/[，。]$/u,'');
+    const font=fonts[pal.font]||(pal.font && /^[\w\u3400-\u9fff -]+$/.test(pal.font) ? '"'+pal.font+'",' : '')+'"PingFang SC","Noto Sans CJK SC",sans-serif';
+    let size=Math.round(W<H?52:48);
+    const max=W*.75;
+    do { g.font='600 '+size+'px '+font; if(g.measureText(s).width<=max)break;size-- }while(size>=40);
+    if(size<40)throw Error('请在语义停顿处继续分句 '+s)
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle=pal.sub||pal.ink;
+    g.fillText(s,W*.455,H*(W<H?.742:.729));stat.labels++
+  }
+  await document.fonts.ready;
+  window.snap=i=>{
+    const t=i/fps;now=t;
+    const floor=Math.min(lines.length-1,cuts.findLastIndex(a=>a<=t));
+    const f=floor+blend((t-cuts[floor])/(cuts[floor+1]-cuts[floor]));
+    const scene=scenes.findLastIndex(s=>floor>=s.start), item=scenes[scene];
+    const start=cuts[item.start],end=cuts[scenes[scene+1]?.start??lines.length],P=palettes[scene];
+    stat=stats[scene];stat.frames++;
+    g.save();g.fillStyle=P.bg;g.fillRect(0,0,W,H);
+    g.lineCap=g.lineJoin='round';
+    const span=end-start, local=t-start, v=blend(local/span), motion=v**(1/(P.speed||1))
+    window.draw({g,t,i,f,floor,scene,start,end,elapsed:local,progress:v,motion,
+                 item,lines,cuts,W,H,img,P,write,cache,fonts,safe});
+    g.restore();
+    if(stat.frames===1||i%6===0||!stat.artFrames)inspectArt();
+    g.save();caption(lines[floor],P);g.restore();
+    return canvas.toDataURL('image/jpeg',.96).split(',')[1]
+  };
+  window.audit=()=>({edge,stats,artChanged})
+}

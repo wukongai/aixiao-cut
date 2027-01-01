@@ -29,6 +29,8 @@ def prepare(a):
         if name in ('风格','模板','以后照这个出'):name='我的数据风格'
         ensure(library.scene(prev['style']['code'])==request['scene_type'],'不能将旧工程存为另一类型')
         print(save(name,prev['style']));return
+    if prev and prev.get('schema')=='aixiao-cut/direction-1':
+        raise ValueError('独立动效须从原工程用 --direct 续改，不转换成固定分镜')
     if not a.out:
         print(json.dumps(request,ensure_ascii=False));return
     reuse=prev and not body and not a.plan
@@ -99,6 +101,10 @@ def prepare(a):
     if a.render:movie.run(out,a.hyperframes)
 
 def main():
+    if "--direct" in (sys.argv[1:]):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+        from engine.direction import cli
+        return cli("mg-data-explainer", sys.argv[1:])
     p=argparse.ArgumentParser()
     p.add_argument('--intent',default='')
     p.add_argument('--list-types',action='store_true')

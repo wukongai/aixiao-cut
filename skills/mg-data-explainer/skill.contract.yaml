@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: mg-data-explainer
-version: "1.1.0"
+version: "1.2.0"
 profile: production
 kind: workflow
 role: stage-skill
@@ -10,13 +10,14 @@ interaction:
   routing: [scene_type, style_name, content]
   compatibility: infer_type_from_unique_legacy_style
   optional: [style_name, data, recording, personal_style, aspect]
-  automatic: [preview, audio, captions, aspect, safe_area, output_dir]
+  automatic: [content_direction, preview, audio, captions, aspect, safe_area, output_dir]
   local_edits: [color, scene_speed, voice, personal_style, aspect]
   scene_types:
     chart: {name: 数据可视化动态图表, styles: [科技深黑数据风, 商业浅白财经风]}
     explain: {name: 原理解说科普动画, styles: [暖金科普风, 冰蓝科普风]}
   defaults: {aspect: "9:16", captions: zh, output_dir: new_project}
 inputs:
+  - {name: direct, type: path, required: false, description: 宿主按新稿与实测语音组织的独立分镜数据}
   - {name: intent, type: string, description: 先说制作类型，再选画风，最后给原稿，已有工程可直接续改}
   - {name: plan, type: path, description: 宿主按文案、数据表和因果关系生成的制作单}
   - {name: audio, type: path, description: 授权讲解录音}
@@ -24,6 +25,7 @@ inputs:
   - {name: out, type: path, description: 新工程目录}
   - {name: render, type: boolean, default: false, description: 预览后渲染}
 outputs:
+  - {name: directed_project, type: path, description: 独立创作的本地成片、分镜、字幕和核查结果}
   - {name: preview, type: json, description: 画风、正文、分镜与关键帧}
   - {name: film, type: path, description: 有声 MP4、字幕、可编辑工程和校验记录}
   - {name: preset, type: path, description: 本地版本化的个人样式}

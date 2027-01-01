@@ -62,6 +62,8 @@ def produce(folder, prepare, args):
         return saved
     previous=read_project(args.from_project) if args.from_project else None
     protect_output(args.out)
+    if previous and previous.get("schema")=="aixiao-cut/direction-1":
+        raise ValueError("本片有独立动效，请由宿主沿用已审绘制函数走 --direct，保留原版")
     if previous:
         if author(previous)!=folder.name:
             raise ValueError("当前工程属于另一种课件")

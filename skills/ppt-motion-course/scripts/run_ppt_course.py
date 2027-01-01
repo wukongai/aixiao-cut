@@ -119,6 +119,9 @@ def run_pipeline(*, raw_text="", style=None, out_dir, assets_dir=None, voice_fil
 
 
 def main(argv: list[str] | None = None) -> int:
+    if "--direct" in (argv if argv is not None else sys.argv[1:]):
+        from engine.direction import cli
+        return cli("ppt-motion-course", argv if argv is not None else sys.argv[1:])
     if not (argv if argv is not None else sys.argv[1:]) and not sys.stdin.isatty():
         raw_in = sys.stdin.read().strip()
         if raw_in:

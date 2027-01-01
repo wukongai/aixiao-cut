@@ -1,15 +1,16 @@
 schema_version: "1.0"
 name: whiteboard-explainer
-version: "1.1.0"
+version: "1.2.0"
 profile: team
 kind: workflow
 role: stage-skill
 stage_number: 2
 interaction:
   required: [content]
-  automatic: [preview, audio, captions, aspect, safe_area, output_dir]
+  automatic: [content_direction, preview, audio, captions, aspect, safe_area, output_dir]
   local_edits: [color, font, stroke, slide_image, voice, page, reset, personal_style]
 inputs:
+  - {name: direct, type: path, required: false, description: 宿主按新稿与实测语音组织的独立分镜数据}
   - {name: intent, type: string, required: false, description: 学员原话或个人模板名}
   - {name: from_project, type: path, required: false, description: 上一版课件工程}
   - {name: slide_image, type: list, required: false, description: 单页替换截图}
@@ -21,6 +22,7 @@ inputs:
 
   - {name: global_only, type: boolean, required: false, description: 个人模板仅存全局属性}
 outputs:
+  - {name: directed_project, type: path, description: 独立创作的本地成片、分镜、字幕和核查结果}
   - {name: saved_style, path: "<user-style-dir>/<name>.vNNNN.json", description: 仅显式保存时追加个人模板版本}
   - {name: preview, path: "<out>/index.html", description: 本地预览}
   - {name: movie, path: "<out>/renders/*.mp4", description: 验收后的成片}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline quick-cut workflow. All output uses fresh paths."""
+"""Local-first quick-cut workflow. All output uses fresh paths."""
 import argparse,json,os,subprocess,sys,tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -39,6 +39,9 @@ def build(args):
     req=route(args.intent,args.from_project)
     if not req or req.get('matched_skill')!=NAME:raise ValueError((req or {}).get('reason','需要实拍卡点快剪请求、5–8 段素材和一句片头标题。'))
     if args.route_only:return req
+    if args.topic and not req['manuscript'] and not prev:req['manuscript']=args.topic
+    if args.apply and not args.approved:raise ValueError('预览后需要本次制作授权。')
+    if args.out and (args.out.exists() or args.out.is_symlink()):raise ValueError('同名输出已存在，请选择新目录，原件不变。')
     lib=args.library or Path.home()/'.local'/'share'/'aixiao-cut'/'styles'/NAME
     def protect(p):
         real=p.expanduser().resolve()
@@ -54,13 +57,26 @@ def build(args):
                 target=preset(lib,config['save'],config['style'])
                 return dict(status='saved',path=str(target))
             return dict(status='preview',preset=config['save'],style=config['style'])
-    if not args.media or not args.media.is_dir():raise ValueError('请选择含 5–8 段实拍的文件夹。')
+    out=protect(args.out) if args.out else None
+    if args.prepare or not args.media:
+        if prev:raise ValueError('续改请关联原工程的实拍目录，不重新搜索。')
+        if args.survey:raise ValueError('请先备料，再关联看样目录。')
+        from intake import discover
+        plan=discover(req,args.media,config['style'],args.keyword,args.count,actions_short=args.actions_short)
+        if args.apply:
+            if not out:raise ValueError('请指定全新备料目录。')
+            out.mkdir(parents=True,exist_ok=False)
+            save(out/'request.json',plan)
+        return plan
+    if not args.media.is_dir():raise ValueError('请重新关联指定的素材目录。')
     media=args.media.resolve()
     from scout import sources,digest
-    files=sources(media)
-    if args.apply and not args.approved:raise ValueError('预览后需要本次制作授权。')
-    if args.out and (args.out.exists() or args.out.is_symlink()):raise ValueError('同名输出已存在，请选择新目录，原件不变。')
-    out=protect(args.out) if args.out else None
+    allow_roll=(args.survey or config['style']['base']=='C') and bool(args.survey or args.notes or prev)
+    try:files=sources(media,allow_roll)
+    except ValueError:
+        if args.survey or prev:raise
+        from intake import discover
+        return discover(req,media,config['style'],args.keyword,args.count)
     if args.survey:
         if not out or not args.apply:return dict(status='preview',sources=[x.name for x in files],action='看样')
         from survey import make
@@ -70,16 +86,42 @@ def build(args):
     from lettering import art
     from picture import render,cube
     from mix import check,mux
-    data=checked_media(files,args.index)
+    try:data=checked_media(files,args.index)
+    except ValueError:
+        if args.index or prev:raise
+        from intake import discover
+        return discover(req,media,config['style'],args.keyword,args.count)
+    from assembly import provenance
+    origins=provenance(media,data,prev,req)
     if prev and [q['sha'] for q in prev['media']]!=[q['sha'] for q in data]:
         raise ValueError('源素材已变。请用原素材继续，或按个人风格新建项目。')
     notes=read(args.notes,32000) if args.notes else (prev['notes'] if prev else {})
     notes=note_map(notes,data)
     prefs=config['style']
-    shots=editlist(data,prefs,notes)
+    legacy=bool(prev and 'camera_policy' not in prev)
+    from composition import action_edit,inspect_edit,distinct
+    from intake import hands_only
+    hands=bool(hands_only(req['command']) or (origins or {}).get('hands_only') or (prev or {}).get('hands_only'))
+    raw=any('actions' in row for row in notes.values())
+    if len(files)<5 and not raw:raise ValueError('开箱原片较少，请标明不同的真实动作或先补足镜头。')
+    if prev and raw!=bool(prev.get('action_edit')):raise ValueError('请保持原工程的动作分段方式，改编另开新项目。')
+    try:shots=action_edit(data,notes,prefs,hands) if raw else editlist(data,prefs,notes,legacy=legacy)
+    except ValueError as err:
+        if raw or prev or origins or '标签' in str(err):raise
+        from intake import discover
+        plan=discover(req,media,prefs,args.keyword,args.count)
+        if plan['required']:return plan
+        raise
+    if not legacy:
+        if hands and not raw and prefs['base']!='C' and not all(notes.get(x['name'],{}).get('hands_checked') is True for x in data):
+            raise ValueError('只拍手需复核全部时段，排除人物和倒影。')
+        if not raw:inspect_edit(data,shots,notes,prefs,hands)
+        distinct(files,shots,origins,prefs['base'])
     texts=[];seen=set()
     for i,s in enumerate(shots):
+        if hands:s['hands_only']=True
         repeat=s['label'] in seen
+        if raw and i and s['label'] and not repeat:s['tag_no']=len(seen)+1
         a=art(s,i,config['title'],args.font,repeat)
         if a and i:seen.add(s['label'])
         s['ink']=a[5] if a else None
@@ -91,10 +133,14 @@ def build(args):
             raise ValueError('原片没有同期声。请确认仅用配乐，或提供带现场声的原片。')
         warnings.append('所选实拍均为静音。')
     initial=prev['initial'] if prev else deepcopy(config)
-    info=dict(skill=NAME,version='1.0.0',title=config['title'],style=prefs,
+    info=dict(skill=NAME,version='1.1.0',title=config['title'],style=prefs,
               style_name=TYPES[prefs['base']]['display_name'],initial=initial,
               media=[{k:v for k,v in x.items() if k!='features'} for x in data],notes=notes,
               timeline=shots,seconds=frames/FPS,frames=frames,warnings=warnings)
+    if raw:info['action_edit']=True
+    if hands:info['hands_only']=True
+    if not legacy:info['camera_policy']='distinct-actions' if raw else 'one-cut-per-clip'
+    if origins:info['origins']=origins
     if not args.apply:return dict(status='preview',**info)
     if not out:raise ValueError('需要新的本地工程目录。')
     out.mkdir(parents=True,exist_ok=False)
@@ -123,7 +169,10 @@ def main():
     p.add_argument('--intent',default='')
     for k in ('media','index','notes','out','from-project','font','library'):
         p.add_argument('--'+k,type=Path)
-    for k in ('survey','route-only','apply','approved','music-only-if-silent'):
+    p.add_argument('--keyword',action='append',default=[])
+    p.add_argument('--topic')
+    p.add_argument('--count',type=int)
+    for k in ('prepare','survey','route-only','apply','approved','music-only-if-silent','actions-short'):
         p.add_argument('--'+k,action='store_true')
     args=p.parse_args()
     try:r=build(args)

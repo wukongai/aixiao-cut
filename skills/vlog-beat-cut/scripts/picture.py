@@ -37,6 +37,7 @@ def region(meta,shot):
     base={'A':1.36,'B':1.15,'C':1.32}[code] if close else (1.075 if code=='C' else 1.)
     base=min(base,max(1,cw/(W*.78)))
     cw=int(cw/base/2)*2;ch=int(ch/base/2)*2
+    if shot.get('panel_width'):cw,ch=shot['panel_width'],h//2*2
     x,y=shot['focus']
     x=int(min(w-cw,max(0,x*w-cw/2))/2)*2
     y=int(min(h-ch,max(0,y*h-ch/2))/2)*2
@@ -48,7 +49,9 @@ def getframes(file,meta,s,folder,probe=False):
     w,h,fmt=(216,384,'gray') if probe else (W,H,'rgb24')
     transfer=meta['hdr'] if not probe else ''
     space=':in_color_matrix=bt2020' if transfer else ''
-    vf=(f'fps={FPS},crop={cw}:{ch}:{x}:{y},scale={w}:{h}:flags=lanczos{space}'
+    scale_h=2*round(w*ch/cw/2) if s.get('panel_width') else h
+    panel=f',pad={w}:{h}:0:(oh-ih)/2:black' if scale_h!=h else ''
+    vf=(f'fps={FPS},crop={cw}:{ch}:{x}:{y},scale={w}:{scale_h}:flags=lanczos{space}{panel}'
         +cube(transfer,folder)+',format='+fmt)
     return [*FF,*SAFE,'-ss',str(s['start']),'-i',str(file),'-map','0:v:0','-an',
         '-vf',vf,'-frames:v',str(s['frames']),'-f','rawvideo','-']
@@ -102,7 +105,15 @@ def tone(shot,pos):
     mat=(np.array([[.2126,.7152,.0722]]*3)*(1-sat)+np.eye(3)*sat).astype('f')
     ys,xs=np.ogrid[-1:1:H*1j,-1:1:W*1j]
     fall=np.maximum(.90,1-.040*(xs**2+ys**2)**1.41)
-    if pos==0:fall*=1-.46*np.exp(-((ys+.137)**2*11+xs**2*.34))
+    if shot.get('action_cut'):
+        if not shot.get('panel_width'):
+            # Reserve contrast for a short caption, never dim the center of the product.
+            if shot.get('ink'):
+                band=ys-(shot['ink'][1]+shot['ink'][3])/H+1
+                fall*=1-.49*np.exp(-band**2*9-(xs+1.)**2*.36)
+        elif shot['style']=='C':
+            fall*=.96
+    elif pos==0:fall*=1-.46*np.exp(-((ys+.137)**2*11+xs**2*.34))
     vign=cv2.merge([fall.astype('float32')]*3)
     def apply(im):
         img=cv2.LUT(cv2.transform(im,mat),lut)
@@ -112,7 +123,10 @@ def tone(shot,pos):
 
 def transform(im,shot,k,pos,delta,room):
     n=shot['frames'];t=k/max(n-1,1);dx,dy,angle=delta
-    if shot['style']=='A':
+    if shot.get('action_cut') and shot['style']=='C':
+        ease=t*t*(3-2*t)
+        zoom=1.+(.058 if not shot['close'] else .028)*(ease if pos%2==0 else 1-ease)
+    elif shot['style']=='A':
         zoom=1.0+.053*t+.088*math.exp(-k*.43)+(.115 if pos%3==2 else .048)*t**12
     elif shot['style']=='B':
         zoom=1.0+(.078 if pos==0 else .022)*t

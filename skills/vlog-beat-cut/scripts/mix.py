@@ -67,7 +67,10 @@ def mux(folder,out,shots,files,infos,prefs,warnings):
     track=folder/'mix.raw'
     (bed/limit).astype('<f4').tofile(track)
     edit=folder/'list.txt'
-    edit.write_text(''.join(f"file '{i}.mp4'\n" for i in range(len(shots))),encoding='ascii')
+    # The duration in a short MP4 container is rounded to milliseconds.
+    # Tell concat the cut's frame length so that this error never accumulates.
+    edit.write_text(''.join(f"file '{i}.mp4'\nduration {shot['frames']/FPS:.9f}\n"
+                            for i,shot in enumerate(shots)),encoding='ascii')
     sp.run([*FF,'-f','concat','-safe','1','-i',str(edit),'-f','f32le','-ar',str(SR),'-ac','2','-i',str(track),
         '-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','224k','-map_metadata','-1',
         '-t',str(frames/FPS),'-movflags','+faststart','-n',str(out)],timeout=100,check=True)

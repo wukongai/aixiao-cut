@@ -19,9 +19,9 @@ def digest(p):
     return h.hexdigest()
 
 
-def sources(root):
+def sources(root,short_roll=False):
     files=sorted((p for p in root.iterdir() if not p.name.startswith('.') and p.suffix.lower() in FORMATS),key=lambda p:p.name.casefold())
-    if not 5<=len(files)<=8: raise ValueError('请选择只含 5–8 段实拍的文件夹，当前找到 %s 段。'%len(files))
+    if not (1 if short_roll else 5)<=len(files)<=12: raise ValueError('请选择含 5–12 段实拍的文件夹，当前找到 %s 段。'%len(files))
     if any(p.is_symlink() or not p.is_file() for p in files): raise ValueError('素材应为本目录的普通视频文件。')
     return files
 

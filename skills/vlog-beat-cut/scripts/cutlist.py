@@ -12,7 +12,8 @@ def note_map(notes,data):
         raise ValueError('请只标注当前实拍目录里的片段。')
     for row in data:
         entry=notes.get(row['name'],{})
-        if not isinstance(entry,dict) or set(entry)-{'focus','label','moment'}: raise ValueError('请检查素材标注。')
+        if isinstance(entry,dict) and set(entry)=={'actions'}:continue
+        if not isinstance(entry,dict) or set(entry)-{'focus','label','moment','action','box','primary','hands_checked','view'}: raise ValueError('请检查素材标注。')
         if 'label' in entry and (not isinstance(entry['label'],str) or not 1<=len(entry['label'])<=12 or not entry['label'].isprintable()):raise ValueError('标签限一到十二个可显示字符。')
         if 'focus' in entry and (not isinstance(entry['focus'],list) or len(entry['focus'])!=2 or not all(0<=v<=1 for v in entry['focus'])): raise ValueError('主体坐标超出画面。')
         if not 0<=entry.get('moment',0)<=row['seconds']:raise ValueError('素材动作位置无效。')
@@ -35,11 +36,13 @@ def frames(style,index,total,pace):
     return min(end(b+pattern[index%len(pattern)])-end(b),int(4.5*FPS))
 
 
-def editlist(data,prefs,notes):
+def editlist(data,prefs,notes,legacy=False):
     style=TYPES[prefs['base']]
     count=len(data); pace=prefs['pace']
     code=prefs['base']
-    target={'A':12,'B':count,'C':8}[code]
+    # Only old projects restore the historical insert map. In a fresh cut the
+    # footage budget is binding: shorter rolls end earlier, never double back.
+    target={'A':12,'B':count,'C':8}[code] if legacy else count
     seconds=0; chosen=[]; occupied=[[] for _ in data]
     def add(num,n,pick,detail):
         nonlocal seconds

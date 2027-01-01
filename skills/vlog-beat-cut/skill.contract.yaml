@@ -1,6 +1,6 @@
 schema_version: "1.0"
 name: vlog-beat-cut
-version: "1.0.0"
+version: "1.1.0"
 profile: production
 kind: workflow
 stage_number: 7
@@ -8,44 +8,61 @@ role: stage-skill
 interaction:
   routing: [scene_type, style_name, content]
   required: [scene_type, content]
-  optional: [style_name, footage, personal_style, ambient_sound, feature_notes]
+  optional: [style_name, footage, personal_style, ambient_sound, feature_notes, source_policy, public_scene]
   scene_types:
     footage: {name: 实拍卡点快剪, styles: [高燃强鼓点卡点风, 日系胶片治愈风, 好物种草弹窗风]}
-  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection]
+  automatic: [preview, audio, captions, aspect, safe_area, output_dir, beat_grid, shot_selection, local_audit, host_search_if_needed, source_receipt, visual_deduplication, product_framing]
   local_edits: [color, scene_speed, voice, personal_style, mix, title, per_shot_look]
   limits: {voice: original_audio_gain_only, scene_speed: global_beat_spacing, captions: titles_and_visible_features}
   defaults: {aspect: "9:16", output_dir: new_project, original_sound: 0}
 inputs:
-  - {name: intent, type: string, required: true, description: 制作原话含标题，续改从工程继承}
-  - {name: media, type: path, required: true, description: 本次实拍目录}
+  - {name: intent, type: string, required: true, description: 制作原话，题名可由场景提炼，续改从工程继承}
+  - {name: media, type: path, required: false, description: 优先使用的实拍目录，只有主题可省略}
   - {name: notes, type: path, description: 宿主观察本批画面后填写的主体和特点}
   - {name: from_project, type: path, description: 要修改的旧工程}
   - {name: out, type: path, description: 新建工程目录}
 outputs:
+  - {name: supply, type: json, description: 本地检查、仅供宿主的公开检索词和实际来源}
   - {name: preview, type: json, description: 选镜时间与样式}
   - {name: video, type: path, description: 竖屏短片及检查记录}
   - {name: style, type: path, description: 个人模板，仅明确提出时另存}
+providers:
+  - name: public-footage
+    description: 宿主只搜索公开场景词。候选限公开实拍页面，逐次校验 HTTPS 主机和来源，备料预览无远程请求。
+    dry_run_no_remote_side_effects: true
+    apply_requires_explicit_user_approval: true
+    network_allowlist: [www.pexels.com, videos.pexels.com]
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
 delegates: []
 stops:
-  - 缺少原片、缺少必需的画面依据、标题缺失或多类型冲突
+  - 没有可用原片且无法检索、主题不明、商品不符或多类型冲突
   - 画面不可用、未知标签、无同期声仍要求原声、源片漂移或输出重名
   - 依赖或可写权限不足、文字超限或无法解码
 forbidden:
+  - 禁网时搜索、提交原片或隐私、伪造来源、在外部实拍中保留音轨
   - 替换原件、编造卖点、调用外部付费服务或隐式发布
   - 把标题、音频、个人文件或原片观察写入公共模板
 approvals:
   - {action: render, mode: preview_first, required: true}
   - {action: save_style, mode: explicit_user_request, required: true}
 state:
-  project: 每次导出独立工程，读回原片摘要
+  project: 每次导出独立工程，读回原片摘要和补片来源
   rollback: 还原首次设置后产生新版本
   library: 用户库只写样式白名单
 scripts:
+  - {path: scripts/intake.py, purpose: 原片优先、有效性检查与隐私过滤}
+  - {path: scripts/search.mjs, purpose: 仅限缺口的宿主公开搜索工具适配器}
+  - {path: scripts/stock.py, purpose: 检索结果筛选、许可与候选看样}
+  - {path: scripts/assembly.py, purpose: 核对选择与来源，保留自带实拍并裁出无声补片}
   - {path: scripts/run.py, purpose: 原话预览、另存完整影片与验证记录}
   - {path: scripts/vlog_route.py, purpose: 总控与子入口共用的意图分流}
   - {path: scripts/scout.py, purpose: 探测媒体、光流和稳段比较}
   - {path: scripts/survey.py, purpose: 原片抽帧与本地看样}
   - {path: scripts/choice.py, purpose: 自然语言微调与个人模板}
+  - {path: scripts/composition.py, purpose: 产品构图、动作取材与多帧去重}
   - {path: scripts/cutlist.py, purpose: 节拍与动作窗口}
   - {path: scripts/lettering.py, purpose: 片头、标签和安全区}
   - {path: scripts/picture.py, purpose: 竖裁稳像、动态范围和统一风格}
@@ -60,7 +77,7 @@ evaluation:
   score_scope: structural_readiness
   case_portfolio:
     success: tests/self-test.json
-    failure: 缺源片、标签依据或可用画面时停止
+    failure: 禁搜缺片、无标签依据或找不到可用画面时停止
     high_risk: 用户库不保留旧片或越界写入
   type_checks: [cross_stage_io, partial_failure, aggregation]
   gates:

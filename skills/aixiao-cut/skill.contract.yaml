@@ -26,7 +26,7 @@ outputs:
 
 delegates:
   - skill: vlog-beat-cut
-    when: 第 07 关以已有实拍素材按音乐剪辑、调色、做标签或修改同类工程
+    when: 第 07 关用自带实拍或按主题搜片做卡点快剪，缺片仅补缺口，也支持调色、标签与原工程续改
   - skill: broll-voice-story
     when: 第 06 关按照文稿做空镜混剪解说或修改同类作品
   - skill: screen-demo-edit

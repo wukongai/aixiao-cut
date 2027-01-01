@@ -171,6 +171,14 @@ def main() -> int:
         else:
             assert r['status']=='needs_input' and '入口' in r['reason']
         count+=1
+    for query in ('用 vlog-beat-cut 没有素材，找城市夜景剪卡点', '用 vlog-beat-cut 只用我的素材剪夜景'):
+        r=route_intent(query)
+        if sub:
+            assert r['matched_skill']=='vlog-beat-cut'
+            assert r['source_policy']==('local_only' if '只用' in query else 'local_first')
+        else:
+            assert r['status']=='needs_input'
+        count+=1
     count+=2
     print(
         json.dumps(

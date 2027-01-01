@@ -73,7 +73,7 @@ bash install.sh --apply
 
 ### 第 07 关实拍卡点快剪
 
-打开含 5–8 段实拍的目录，告诉 [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md#学员怎么说) 想做实拍卡点快剪，选一种风格并给一句标题。比如“用 vlog-beat-cut 的高燃强鼓点卡点风，把文件夹里的实拍剪成卡点短视频，片头标题用【傍晚出发】”。还可以选日系胶片治愈风、好物种草弹窗风。宿主先看图确认主体和可见特征，程序按节拍选段，支持环境声、局部调色和个人风格。详见[看样与导出](skills/vlog-beat-cut/references/production.md)。
+告诉 [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md#学员怎么说) 想剪什么。比如“用 vlog-beat-cut，先用我的素材，缺的补旅行夜景，做高燃强鼓点卡点风”，或“用 vlog-beat-cut，把这条开箱原片剪成好物种草弹窗风，突出设备”。也能选日系胶片治愈风。原片足够时不联网，没素材就按主题找，说“只用我的”可关掉搜索。自动补片需要宿主能联网检索并查看画面，使用公开 Pexels 实拍，商品需匹配。高燃剪辑不重复机位，开箱优先展示设备；连续原片按不同动作取段，手只辅助操作。详见[实拍备料](skills/vlog-beat-cut/references/sourcing.md)和[看样与导出](skills/vlog-beat-cut/references/production.md)。
 
 运行环境使用 Python 3.10 及以上、`vlog` 依赖组、FFmpeg、ffprobe 和中文字体。可用 python3 -m pip install ".[vlog]" 安装这组 Python 依赖。第 06 关环境已有同组依赖时可复用。首次安装早于本入口的用户需要更新本地套件。
 
@@ -140,7 +140,7 @@ aixiao-cut/
 | 第 05 关 | [screen-demo-edit](skills/screen-demo-edit/SKILL.md) | 已有录屏精剪 | 浅白、深色、横版课程 | 优先原音轨 | v1.1.0 |
 | 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.1.0 |
 | 第 06 关 | [broll-voice-story](skills/broll-voice-story/SKILL.md) | 空镜混剪解说 | 青橙电影商业风、黑金认知观点风、温暖治愈散文风 | 解说、配乐与同步字幕 | v1.0.1 |
-| 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.0.0 |
+| 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.1.0 |
 | 第 08–14 关 | 逐关递增 | 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）

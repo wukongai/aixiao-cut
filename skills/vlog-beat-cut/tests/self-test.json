@@ -120,6 +120,18 @@
       "stdout_contains": [
         "true"
       ]
+    },
+    {
+      "id": "supply",
+      "script": "tests/supply.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "ok",
+        "network"
+      ],
+      "stdout_contains": [
+        "true"
+      ]
     }
   ]
 }

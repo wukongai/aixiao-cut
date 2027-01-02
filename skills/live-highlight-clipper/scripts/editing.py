@@ -3,7 +3,7 @@ import re,sys
 from input_media import dump, read, require, run, Path, sp, json, stamp, digest
 from director import SALE, MONEY, SWITCH, OFFER, HEDGE, grams, RISKS, PRODUCT, TRY, VARIANT
 from judging import different
-RATE=re.compile(r'[$¥￥]|(?:标|原|售价|特|到手|活动|优惠|日常|历史|券后|直播|零售|现)价|拍下|下单|[领折]券|[0-9一二三四五六七八九十百千两]+(?:块钱|元钱|块[零一二三四五六七八九\d]|折|毛钱)|今天.{0,5}买|只要\d|剩余时间|倒计时|抢购|返现|[0-9]+[.]\d{2}(?!\d)')
+RATE=re.compile(r'[$¥￥]|(?:标|原|售价|特|到手|活动|优惠|日常|历史|券后|直播|零售|现)价|拍下|下单|[领折]券|[0-9一二三四五六七八九十百千两]+(?:块钱|元钱|块[零一二三四五六七八九\d]|折|毛钱)|今天.{0,5}买|剩余时间|倒计时|抢购|返现|[0-9]+[.]\d{2}(?!\d)')
 PROMISE=re.compile('都能[穿用吃喝戴]|无论.{0,6}都|谁都[能适]|百分之百|保证|包治|必买|永久|绝对|全网最低|闭眼[入买]|人人适合|没有任何')
 CHANGE=re.compile('下一[个款件]|换个产品|换一[款双件]|另外一[款个双]|接下来[来讲介绍]|[换上]链接|你们记得.{0,6}带那个')
 DETER=re.compile('不适[合宜]|不建议|不推荐|别[买穿用吃喝]|不要[买用吃喝]|不能[穿用吃喝]|不可以|慎[用买吃]|不[能宜]用|只适合|前提是|除外|过敏|不太适合|需要注意|不防水|磨脚|偏[小大硬紧窄厚]|(?:有点|偏|太|很|比较)[硬紧窄辣咸甜]|(?:有点|偏|太|比较)重(?!要)|不耐|有缺点|缺点是|千万别')
@@ -13,13 +13,31 @@ FEATURE=re.compile('方便|舒服|轻便|弹性|伸展|回弹|[软香甜脆糯�
 REACTION=re.compile('好[吃喝用穿香脆]|真[香好棒]|[太很真特]香|[哇呀].{0,5}好|不错|喜欢这个|过瘾|太好|真[软甜脆]')
 INVITE=re.compile('赶紧[试吃喝]|[吃喝来试尝]一[口下]|我来[吃喝尝试]|[吃喝试]呗|你试试|再来一口|尝尝')
 UNSAFE=re.compile(r'抽奖|中奖|恭喜|福[袋带]|[领发抢]红包|赠送|送手机|关注主播|下个链接|点击购物车|秒杀|[点加]关注')
+_DIGIT = r'[零一二两三四五六七八九十百千万\d]'
+_AMOUNT = _DIGIT + r'+(?:[.点]' + _DIGIT + r'+)?'
+_BUNDLE = r'(?:每|[一二两三四五六七八九十])(?:件|个|袋|份|双|瓶|盒|斤|套|包|台|支|条|箱)|包(?:安装|送|邮|到|运|上门)'
+_UNIT = r'分钟|秒|小时|步|次|天|年|个月|个小时|克|斤|厘米|毫升|公斤|kg|ml|cm|g'
+_OFFER = re.compile(
+    r'一口价|半价|秒杀|[一二两三四五六七八九\d]折'
+    # 无币种的数字报价常紧接赠品、包安装等描述。只豁免明确的时长和规格。
+    rf'|只要[:：]?\d+(?:\.\d+)?(?![.\d]|{_UNIT})'
+    r'|(?:仅售|特卖价|只卖|仅卖|只需|仅需|只收|售价|只要)[:：]?'
+    rf'{_AMOUNT}(?:{_BUNDLE}|(?![.点]|{_DIGIT}|{_UNIT}|个|种|款|件|双|袋|份|瓶|盒|套|包|台|支|条|箱))',
+    re.I)
+
+def offer(t):
+    """同一组不带货币单位的价签和口头报价。保留时长、步骤和规格。"""
+    return bool(_OFFER.search(re.sub(r'\s+', '', t)))
+
 def stale(t):
-    implied=re.search(r'(?:今晚|今天|这场|现在|直播间|平时|原来|券后|到手|活动|只要|卖价)(?:给(?:到|大家)?|卖|买|只要|只卖|不到|才|就|拍|只需|是)*[零一二三四五六七八九十百千两万\d]{2,}(?![零一二三四五六七八九十百千两万\d]|分钟|秒|点钟|个小时|个月|年)',t)
-    return bool(implied or RATE.search(t) or SALE.search(t) or MONEY.search(t) or SWITCH.search(t) or UNSAFE.search(t))
+    implied=re.search(r'(?:今晚|今天|这场|现在|直播间|平时|原来|券后|到手|活动|卖价)(?:给(?:到|大家)?|卖|买|只要|只卖|不到|才|就|拍|只需|是)*[零一二三四五六七八九十百千两万\d]{2,}(?![零一二三四五六七八九十百千两万\d]|分钟|秒|点钟|个小时|个月|年)',t)
+    return bool(implied or offer(t) or RATE.search(t) or SALE.search(t) or MONEY.search(t) or SWITCH.search(t) or UNSAFE.search(t))
 def rows_text(rows,a,b):
     return ''.join(q['s'] for q in rows[a-1:b])
 def restriction(t):
     # 仅把含有购买条件、例外或使用边界的原话作为保护组，避免把“我只能说”当作限制。
+    if re.search(r'慎[选购穿戴喝]|不宜|忌[食用]|(?:别|不要|勿|切忌)给.{1,10}?[吃喝穿戴用试]',t):
+        return True
     return bool(DETER.search(t) or re.search(r'仅(?:限|供|适合|支持)|除非|前提|[只仅]能(?!说)|除外|只适|不支持|禁用|慎用|不得|不能(?!说)|不可(?!思议)|不允许|不适用|别用|不防|注意.{0,5}(?:使用|别|不能|不要)',t))
 
 def indices(pairs):
@@ -52,7 +70,7 @@ def scope(item,rows,v):
         lines=[re.sub(r'\s','',x['text']) for x in f['lines'] if x['box'][1]<.46]
         found={x for x in lines if len(x)>=3 and cue&grams(x) and not stale(re.sub(r'\d+(?:\.\d+)?(?:kg|ml|g|cm|升|克|斤|毫升)', '', x, flags=re.I))}
         model_lines={x for x in lines if re.search(r'(?:[0-9]+(?:[.]\d+)?(?:kg|ml|cm|升|克|斤)|[一二三四五六七八九十\d]+件组合|[红蓝白黄黑绿灰紫]色款|[男女]款|[高低]配版|[大小中]号款)',x,re.I)}
-        records.append((f['t'],found,any(RATE.search(x) for x in lines),model_lines))
+        records.append((f['t'],found,any(RATE.search(x) or offer(x) for x in lines),model_lines))
     spans={}
     for t,names,_,_ in records:
         for name in names:spans.setdefault(name,[]).append(t)

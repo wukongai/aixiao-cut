@@ -10,6 +10,50 @@ def item(a,b,kind='商品'):
     return dict(kind=kind,parts=[[a,b]],topic='收纳包',opening='试一下',ending='好拿',
                 start=(a-1)*2,end=b*2,score=10,topic_terms=['收纳'],corrections={})
 class Checks(unittest.TestCase):
+    def test_single_entry_and_optional_stops(self):
+        self.assertEqual(run.request('故事金句切片'),('story',2,'finish'))
+        for key,kind in [('带货','commerce'), ('故事金句','story')]:
+            q=f'用 live-highlight-clipper 把文件夹里的直播视频切出 2 条{key}切片'
+            for suffix,stage in [('', 'finish'), ('先看候选切点再确认','candidates'),
+                    ('先看净片','clean'),('不需要先看候选切点再确认','finish'),
+                    ('不必停在净片，直接出成品','finish'),('不需要看候选，只看净片','clean'),
+                    ('不要先看切点，直接出成品','finish'),('不想只看净片','finish'),
+                    ('不用等我选，直接出成片','finish'),('不要先给我看候选切点，直接出成片','finish'),
+                    ('别停在二剪，直接出成片','finish'),('不要看净片，先看候选切点','candidates'),
+                    ('先看候选切点，不需要出净片','candidates')]:
+                with self.subTest(q=q, suffix=suffix):
+                    self.assertEqual(run.request(q+'，'+suffix),(kind,2,stage))
+
+    def test_implied_price_in_voice_and_picture(self):
+        from unittest.mock import MagicMock
+        with patch.dict(sys.modules,{'numpy':MagicMock()}):
+            from clean import price
+        for s in ('仅售99','只卖 39.9','只需三十九','第二件半价','一口价九十九','两件五折','半价秒杀',
+                  '仅售99一件','仅售39.9一件','只需三十九一件','只要39.9','只要三十九',
+                  '只要9.9两件','只要199包安装','只要9.9包到家','仅售39.9三盒','只需三十九两件'):
+            with self.subTest(line=s):
+                self.assertTrue(editing.stale(s))
+                self.assertTrue(price(s))
+        for s in ('只需10分钟','只需两步就能装好','仅售两种颜色','只卖一种尺寸','只需三十秒','保质期12个月',
+                  '重量500g','看了十分钟','只要10分钟','只要一双手','只需100ml','只需一个小时'):
+            with self.subTest(line=s):
+                self.assertFalse(editing.stale(s))
+                self.assertFalse(price(s))
+
+    def test_restrictions_and_offer_are_not_rewritten(self):
+        for limit in ('别给孩子吃','孕妇慎选','不要给小孩用','不建议老人使用','过敏人群慎买',
+                      '儿童不宜使用','孕妇不宜食用','婴儿不宜饮用','过敏人群慎购'):
+            with self.subTest(limit=limit):
+                rr=rows('打开这个收纳包','手感很好','拎起来很方便','放进来很轻松',limit,'第二件半价')
+                plan,_=editing.make_commerce(item(1,6),rr,{'frames':[]})
+                used=editing.indices(c['rows'] for c in plan['cuts'])
+                self.assertIn(5, editing.indices(plan['must_keep']))
+                self.assertIn(5,used)
+                self.assertNotIn(6,used)
+                for offer in ('仅售99一件','只要9.9两件','只要199包安装','只要9.9包到家'):
+                    rr[4]['s']=limit+'，'+offer
+                    with self.assertRaises(ValueError):
+                        editing.make_commerce(item(1,6),rr,{'frames':[]})
     def test_missing_demonstration_does_not_abort_ranking(self):
         import judging
         rr=rows('收纳包有哪些颜色','这款有灰色和白色')

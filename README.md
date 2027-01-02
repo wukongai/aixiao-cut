@@ -150,7 +150,7 @@ aixiao-cut/
 | 第 06 关 | [broll-voice-story](skills/broll-voice-story/SKILL.md) | 空镜混剪解说 | 青橙电影商业风、黑金认知观点风、温暖治愈散文风 | 解说、配乐与同步字幕 | v1.1.0 |
 | 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.3.0 |
 | 第 08 关 | [高级口播](skills/talking-head-pro/SKILL.md) | 真人口播剪辑与包装 | 只剪气口、轻结构化信息卡、大博主多轨特效、叙事空镜 | 支持保留原声 | v0.7.8 |
-| 第 10 关 | [直播与访谈自动切片](skills/live-highlight-clipper/SKILL.md) | 完整直播自动选段 | 故事金句、直播带货 | 原声二剪和高级口播包装 | v0.4.0 |
+| 第 10 关 | [直播与访谈自动切片](skills/live-highlight-clipper/SKILL.md) | 完整直播自动选段 | 故事金句、直播带货 | 原声二剪和高级口播包装 | v0.4.1 |
 | 第 09、11–14 关 | 逐关递增 | 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）

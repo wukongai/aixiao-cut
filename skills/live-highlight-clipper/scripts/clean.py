@@ -2,7 +2,7 @@
 from pathlib import Path
 import re,json,math,tempfile,sys,subprocess as sp
 from input_media import require,dump,read,run,stamp,digest
-from editing import RATE
+from editing import offer
 from PIL import Image,ImageStat,ImageChops,ImageFilter,ImageOps,ImageDraw
 import numpy as np
 
@@ -22,7 +22,7 @@ def price(t):
     # OCR 可能把紧挨净含量的汉字识别成币种符号。紧跟计量单位的整串单独归为规格。
     unit=r'(?:kg|g|ml|cm|毫米|克|毫升|斤)'
     if re.fullmatch(r'[￥¥$羊Yy]?[^\d元价折]{0,8}\d+(?:\.\d+)?'+unit,t,re.I):return False
-    return bool(OLD.search(t) or re.match(r'^[YyVvҰ羊][0-9]{2,}',t))
+    return bool(OLD.search(t) or offer(t) or re.match(r'^[YyVvҰ羊][0-9]{2,}',t))
 def bounds(lines):
     ii=[x['box'] for x in lines if price(x['text'])]
     if not ii:return []

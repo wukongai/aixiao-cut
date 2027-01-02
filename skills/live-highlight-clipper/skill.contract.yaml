@@ -157,7 +157,7 @@
   "stops": ["缺原声、依赖或匹配内容","到达明确要求的停点或完成成片"],
   "forbidden": ["编造证据","改写原片","自动外发","使用本场外的价格"],
   "tests": {"regression_cases":["tests/check.py"]},
-  "version": "0.4.0",
+  "version": "0.4.1",
   "name": "live-highlight-clipper",
   "behavior_policy": {
     "interaction": "single_turn",

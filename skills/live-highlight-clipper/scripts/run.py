@@ -32,7 +32,9 @@ def request(text):
     count=(int(m[1]) if m[1].isdecimal() else num.index(m[1].replace('两','二'))) if m else (4 if kind=='auto' else 2)
     require(1<=count<=10,'一次请选 1 至 10 条')
     stage='finish'
-    text=re.sub(r'(?:不要|不用|无需|不必|别|不想)(?:先|只)?(?:看|给|确认|列|停在|出|选)?(?:候选切点|候选片段|候选|切点|净片|净剪)','',text)
+    # 先去掉被否定的停点，后面的肯定请求仍然生效。
+    text=re.sub(r'(?:不需要|不要|不用|无需|不必|别|不想)\s*(?:先|只)?(?:给我|让我)?'
+                r'(?:看|给|确认|列出?|停在|出|选)?\s*(?:候选切点|候选片段|候选|切点|时间码|净片|净剪|二剪|等我选)','',text)
     if re.search(r'(?:先看|先给|只看|只要|停在|先列|列出|只出|只列|先确认|先选).{0,12}(?:候选|切点|时间码)|确认切点|等我选',text):stage='candidates'
     elif re.search(r'(?:只|先|停在|到).{0,7}(?:净片|净剪|二剪)|不要包装|不包装',text):stage='clean'
     return kind,count,stage

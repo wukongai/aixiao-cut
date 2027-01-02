@@ -1,0 +1,157 @@
+{
+  "soccer": [
+    "足球 球队 球门 球场 守门员 门将 草地 前锋 边后卫 球员 进球 传球 角球 头球 看台 教练席 横梁 队友 比赛 罚球 点球 踢球 足球赛 禁区 赛场 防守 球迷",
+    "soccer|football|goalie|goalkeeper",
+    "american|foosball|table football|gamepad|joystick|table soccer|baseball|rugby|video game|headset|basketball|controller|doll|animated|figurine|toy|monitor|cartoon|logo"
+  ],
+  "stadium": [
+    "体育场 球场 看台 球迷 观众 座位 欢呼 比赛现场 呐喊 观众席 赛场 领奖 庆祝",
+    "stadium|spectators|soccer fans|sports fans|crowd cheering",
+    "concert|baseball|basketball|american|rugby|motor|boxing|tennis|cricket|hockey|gamepad|racing|bull"
+  ],
+  "trophy": [
+    "奖杯 冠军 领奖 奖牌",
+    "trophy|medal",
+    "hunting|hunt|deer|basketball"
+  ],
+  "running": [
+    "跑步 跑道 运动鞋 起跑 热身 跑鞋 长跑 短跑 终点",
+    "runn|run |jog|track",
+    "beach dog|baby|dog"
+  ],
+  "basketball": [
+    "篮球 篮板 灌篮 三分球 篮筐",
+    "basketball",
+    "arcade"
+  ],
+  "rain": [
+    "下雨 下过雨 积水 雨滴 雨水 大雨 雨天 水坑",
+    "rain|puddle",
+    "rainbow|umbrella indoors|snow|thunderstorm"
+  ],
+  "coffee": [
+    "咖啡 冲泡 拿铁 意式",
+    "coffee|latte|espresso",
+    "cocktail"
+  ],
+  "garden": [
+    "花园 园艺 栽种 花盆 盆栽 幼苗 浇水",
+    "garden|plant|sprout|soil",
+    "wedding"
+  ],
+  "airport": [
+    "航站楼 飞机 机场 起飞 登机",
+    "airport|airplane|plane",
+    "toy"
+  ],
+  "bees": [
+    "蜜蜂 蜂巢 传粉 蜂蜜",
+    "bee|hive|honey",
+    "beer"
+  ],
+  "factory": [
+    "车间 流水线 生产线 工厂 加工厂",
+    "factor|production|industr|assembly line",
+    "factory farm"
+  ],
+  "train": [
+    "火车站 火车 铁轨 列车 站台",
+    "railway|train|railroad",
+    "trainer|training|fitness"
+  ],
+  "bus": [
+    "大巴 公交车 公共汽车 长途车 巴士",
+    "bus |bus$|coach bus",
+    "business|school|toy"
+  ],
+  "clock": [
+    "闹钟 时钟 钟表 表盘 分针 计时器 手表 看表 倒计时",
+    "clock|watch|timer",
+    "time lapse city|watching|smartphone"
+  ],
+  "books": [
+    "图书馆 翻书 书架 书店 读书 阅读",
+    "book|library|read",
+    "notebook"
+  ],
+  "painting": [
+    "油画 颜料 画笔 绘画 画布",
+    "paint|artist|brush",
+    "room|wall paint"
+  ],
+  "pottery": [
+    "陶艺 陶器 拉坯 黏土 陶瓷",
+    "potter|clay|ceramic",
+    "child"
+  ],
+  "ocean": [
+    "海洋 海面 海浪 海水 海滩",
+    "ocean|sea |wave|beach",
+    "tourist"
+  ],
+  "mountain": [
+    "山顶 山脉 山峰 高山",
+    "mountain|hill",
+    "snowboard"
+  ],
+  "solar-panel": [
+    "光伏 太阳能 太阳能板",
+    "solar|photovoltaic",
+    "solar eclipse"
+  ],
+  "bicycle": [
+    "自行车 骑车 脚踏车 骑行",
+    "bicycle|cyclist|cycling",
+    "motorcycle"
+  ],
+  "warehouse": [
+    "仓库 货架 仓储 分拣 物流",
+    "warehouse|logistics|boxes",
+    "empty street"
+  ],
+  "camera": [
+    "相机 镜头盖 照相机 摄影师 快门",
+    "camera|shutter|photographer",
+    "surveillance"
+  ],
+  "telescope": [
+    "天文望远镜 望远镜 观星",
+    "telescope|stargazing|observatory",
+    "microscope"
+  ],
+  "wind-turbine": [
+    "风力发电 风机 风电 风车",
+    "turbine|windmill",
+    "toy"
+  ],
+  "piano": [
+    "钢琴 琴键 钢琴家",
+    "piano|pianist",
+    "guitar"
+  ],
+  "bread": [
+    "烤面包 面团 烘焙 面包店 发酵",
+    "baking|bread|dough",
+    "coffee shop"
+  ],
+  "sewing": [
+    "缝纫机 针线 缝制 裁缝",
+    "sewing|tailor|stitch",
+    "barber"
+  ],
+  "ocean-waves": [
+    "潮水 潮汐 浪花 海岸",
+    "wave|shore|tide",
+    "tourist"
+  ],
+  "taxi": [
+    "出租车 打车 的士",
+    "taxi|cab ",
+    "airplane"
+  ],
+  "microscope": [
+    "显微镜 放大镜 目镜",
+    "microscope|magnify",
+    "telescope"
+  ]
+}

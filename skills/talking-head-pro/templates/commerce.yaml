@@ -1,0 +1,46 @@
+{
+  "id": "thp-commerce",
+  "skill": "talking-head-pro",
+  "category": "talking-head",
+  "style_code": "C",
+  "display_name": "高转化带货口播风",
+  "aliases": [
+    "带货风",
+    "带货口播"
+  ],
+  "family": "commerce",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 25,
+    "ratio": "9:16"
+  },
+  "safe_area": {
+    "top": 0.1,
+    "bottom": 0.21,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#241C26",
+    "ink": "#FFF9F0",
+    "muted": "#C7B6BB",
+    "accent": "#FFC94B",
+    "second": "#FF9377"
+  },
+  "typography": {
+    "title": "无衬线中黑",
+    "body": "无衬线常规"
+  },
+  "layout": "实物占主位",
+  "pip": "右上",
+  "rhythm": "细节、对照与限制",
+  "audio": {
+    "mode": "保留原声",
+    "bed_db": -23,
+    "events": [
+      "PRODUCT",
+      "COMPARE",
+      "BREAK"
+    ]
+  }
+}

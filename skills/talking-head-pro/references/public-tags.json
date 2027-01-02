@@ -1,0 +1,102 @@
+{
+  "typing": [
+    "输入 打字 编辑 写作 编程 键盘 击键 搜索 查询 检索 查找 键入",
+    "typing|keyboard|hands on (a )?laptop",
+    "typewriter|phone|piano|smartphone|tablet|green screen|gaming|retro|nails|gamer"
+  ],
+  "documents": [
+    "资料 文件 文档 材料 表格 合同 档案 稿件 报表 单据 表单 清单 纸张 票据 文献",
+    "documents?|paperwork|papers|folders?|files",
+    "medical|wedding|diploma|blank|confidential|passport|signing|cash|money|contract|doctor"
+  ],
+  "laptop": [
+    "笔记本电脑 电脑 桌面 电脑前 办公 软件 在线 网站 网页 浏览 上传 下载 程序 终端 应用程序",
+    "working|using|typing|hands|browsing",
+    "smartphone|phone|gaming|green|cartoon|earphone|conference|gamer|shopping|mobile"
+  ],
+  "flowers": [
+    "鲜花 花束 花朵 花店 玫瑰 百合 菊花 花瓣 插花",
+    "flower|bouquet|roses?|lilies|daisies|florist",
+    "child|girl|drawing|tattoo|firework|ink|wallpaper|painting|digital"
+  ],
+  "money": [
+    "钞票 纸币 钱包 硬币 数钱",
+    "cash|banknote|coins|money|wallet",
+    "screen|cryptocurrency|digital|animation"
+  ],
+  "city": [
+    "大都市 都市 天际线 城市夜景 车水马龙",
+    "city|skyline|urban",
+    "snow|protest"
+  ],
+  "market": [
+    "集市 早市 菜市场 市集",
+    "stall|produce|market|bazaar",
+    "stock|exchange|chart"
+  ],
+  "electricity": [
+    "电网 输电线路 高压线 发电站 电塔 变电站",
+    "electric|pylon|power line|power plant",
+    "toy|guitar|car|lightning"
+  ],
+  "cargo-ship": [
+    "货轮 集装箱船 货船 海运 港口",
+    "cargo|container ship|freighter|port",
+    "cruise|sailboat"
+  ],
+  "construction": [
+    "工地 建筑工人 施工 吊塔 塔吊",
+    "construction|builder|crane",
+    "bird|skyline"
+  ],
+  "desert": [
+    "荒漠 沙漠 沙丘",
+    "dunes?|desert",
+    "snow"
+  ],
+  "galaxy": [
+    "宇宙 星云 银河系 银河 星系",
+    "space|galaxy|nebula|milky way",
+    "animated|astronaut|simulation"
+  ],
+  "earth": [
+    "地球 地球仪",
+    "planet earth|globe|earth from space",
+    "crystal|earthquake|protest"
+  ],
+  "cooking": [
+    "做饭 厨房 炒菜 切菜 烹饪",
+    "kitchen|cook|chef",
+    "firefighters"
+  ],
+  "library": [
+    "图书馆 书架 阅览室",
+    "library|bookshelf|shelf of books",
+    "children"
+  ],
+  "shopping": [
+    "收银 支付 付款 逛街 购物车 购物中心",
+    "shop|checkout|payment|card",
+    "screen|casino"
+  ],
+  "wind-farm": [
+    "风电 风电场 风力发电站",
+    "turbine|wind farm",
+    "solar"
+  ],
+  "data-center": [
+    "数据中心 服务器机房 机柜 计算中心",
+    "server|data center|mainframe|datacenter",
+    "animated|computer screen"
+  ],
+  "printing": [
+    "打印机 印刷厂 印刷机 印刷",
+    "printing|printer|press",
+    "fingerprint|footprint|3d"
+  ],
+  "recycling": [
+    "回收 旧衣服 垃圾分类 垃圾桶",
+    "trash|recycl|waste",
+    "medical"
+  ]
+}

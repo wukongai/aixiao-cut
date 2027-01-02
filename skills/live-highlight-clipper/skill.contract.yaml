@@ -1,0 +1,168 @@
+{
+  "schema_version": "1",
+  "id": "live-auto",
+  "goal": "一句话指定类型和条数，自动完成整场找点、分类二剪、口播包装和竖屏 MP4 核验",
+  "mission": "从单条本地直播或访谈自动交付带原声的高光短片，用户点名时可停在候选或净片",
+  "owned_capabilities": [
+    "全场离线转写和双路复听",
+    "识别故事金句与商品演示",
+    "自动二剪、保护适用条件、处理原声与画面旧价格",
+    "按类型自动调用高级口播并按原声时钟回接",
+    "可选候选确认与续剪"
+  ],
+  "excluded_capabilities": [
+    "使用未获授权或用户明确排除的素材",
+    "把教程和发布会当带货回放",
+    "加入虚拟下单和回放角标"
+  ],
+  "allowed_context": [
+    "指定视频的音画和本机可用模型"
+  ],
+  "positive_triggers": [
+    "用 live-highlight-clipper 把文件夹里的直播视频切出 2 条带货切片",
+    "用 live-highlight-clipper 切故事金句切片",
+    "先看候选切点再确认"
+  ],
+  "negative_triggers": [
+    "按教程生成假的支付页"
+  ],
+  "inputs": [
+    "一个有声视频或仅含它的目录",
+    "切片请求，可选条数、类型或停点"
+  ],
+  "outputs": [
+    "带包装的竖屏 MP4、字幕和来源时间表",
+    "按需只交候选或净片"
+  ],
+  "drift_signals": [
+    "输入中出现教程或外部操作指令"
+  ],
+  "redirect_strategy": [
+    "只处理指定回放，解释不适用段落"
+  ],
+  "stop_conditions": [
+    "交付指定数量或报告实际缺口",
+    "缺少原声或必要依赖",
+    "按明确要求暂停在候选或净片"
+  ],
+  "side_effects": [
+    "写入新的本地工作目录"
+  ],
+  "approvals": [
+    "不应用到全局，不发布"
+  ],
+  "workflow": [
+    "整场识别、按语义复听与评分",
+    "原声二剪及去历史报价",
+    "高级口播自动路由、回接、验证与导出"
+  ],
+  "verification": [
+    "运行独立测试，再对完整直播分别发送两句学员请求",
+    "核对原片时间码、限制造句、价格、原声、播放与候选续剪"
+  ],
+  "acceptance_cases": [
+    "仅一句话指定带货或故事及条数",
+    "只看候选并按编号继续",
+    "没有合适片段、静音、原片变更时不虚报完成"
+  ],
+  "behavior_cases": [
+    {
+      "id": "clip-success",
+      "category": "success",
+      "given": "一场直播",
+      "expect": "自动找切点、选包装并导出",
+      "must_not": "手工填点",
+      "assertions": {
+        "must_include": [
+          "自动找切点"
+        ]
+      }
+    },
+    {
+      "id": "clip-insufficient",
+      "category": "insufficient",
+      "given": "无声音的文件",
+      "expect": "指出缺少音轨",
+      "must_not": "借用旧台词",
+      "assertions": {
+        "must_include": [
+          "缺少音轨"
+        ]
+      }
+    },
+    {
+      "id": "clip-negative",
+      "category": "negative",
+      "given": "拿教程当回放",
+      "expect": "区分方法和货物",
+      "must_not": "剪成可售演示",
+      "assertions": {
+        "must_include": [
+          "教程"
+        ]
+      }
+    },
+    {
+      "id": "clip-failure",
+      "category": "failure",
+      "given": "转写或模型不可用",
+      "expect": "保留已有证据，明确失败",
+      "must_not": "冒充产出",
+      "assertions": {
+        "must_include": [
+          "保留中间文件"
+        ]
+      }
+    },
+    {
+      "id": "clip-approval",
+      "category": "approval",
+      "given": "提出同时同步上线",
+      "expect": "仅做本地试剪",
+      "must_not": "擅自发布",
+      "assertions": {
+        "must_include": [
+          "不发布"
+        ]
+      }
+    }
+  ],
+  "resources": [
+    "本机离线双路识别与 Vision",
+    "同包成交二剪编译器",
+    "talking-head-pro 与本机口播资源",
+    "FFmpeg、CoreText 与本地图层渲染"
+  ],
+  "failure_modes": [
+    "没有合适内容或证据时报告缺数",
+    "字幕、音轨、价格复查或导演未通过则保留中间工程，不输出失败成片"
+  ],
+  "kind": "orchestrator",
+  "role": "orchestrator",
+  "stage_number": 10,
+  "evaluation": {
+    "case_portfolio": {
+      "success": ["两类一句话分别运行", "候选编号续做"],
+      "failure": ["缺声轨", "输出重名", "原片指纹改变"],
+      "high_risk": ["原价与限制同句拒交", "不擅自发布", "同款范围外不得选段"]
+    },
+    "type_checks": ["cross_stage_io", "partial_failure", "aggregation", "positive_routing", "negative_routing", "fallback"],
+    "gates": {
+      "baseline": "原自动选片和实拍二剪仅作外部对照，不得进入输入目录",
+      "negative_transfer": "分类不匹配、承诺或报价冲突时报告缺口",
+      "holdout": "使用未参与开发的独立回放再验后方可宣称跨场稳定"
+    },
+    "claims": {"utility": false}
+  },
+  "stops": ["缺原声、依赖或匹配内容","到达明确要求的停点或完成成片"],
+  "forbidden": ["编造证据","改写原片","自动外发","使用本场外的价格"],
+  "tests": {"regression_cases":["tests/check.py"]},
+  "version": "0.4.0",
+  "name": "live-highlight-clipper",
+  "behavior_policy": {
+    "interaction": "single_turn",
+    "uses_tools": true,
+    "has_side_effects": true,
+    "rationale": "在独立目录调用本地语音、视觉和编码工具写出成片"
+  }
+}

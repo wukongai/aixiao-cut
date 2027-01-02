@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "tests": [
+    {
+      "id":"single-brief-route",
+      "script":"scripts/desk.py",
+      "stdin":"tests/speech-request.json",
+      "expected_exit":0,
+      "stdout_contains":["talking-head-pro","direct","大博主多轨特效"],
+      "stdout_json_keys":["status","matched_skill","production_type","stage"]
+    },
+    {
+      "id": "automated-relation",
+      "script": "scripts/episode.py",
+      "stdin": "tests/proportion.json",
+      "expected_exit": 0,
+      "stdout_json_keys": ["kind","unit","readings"],
+      "stdout_contains": ["share","布料","棉线"]
+    },
+    {
+      "id":"single-module",
+      "script":"scripts/module.py",
+      "stdin":"tests/scene.json",
+      "stdout_json_keys":["ms","layers","claims"],
+      "stdout_contains":["compare","headline","2000"]
+    },
+    {
+      "id":"registry",
+      "script":"scripts/program.py",
+      "stdout_json_keys":["network","series","host","queue","focus","line","compare","share","rail","ribbon","metric","footage","board","headline"]
+    },
+    {
+      "id": "module-flow",
+      "script": "tests/modules.py",
+      "expected_exit": 0,
+      "stdout_json_keys": ["passed","cases"],
+      "stdout_contains": ["瓶颈转移","按精剪后词时间揭晓","漏句能发现"]
+    },
+    {
+      "id": "story-time-assets",
+      "script": "tests/check.py",
+      "expected_exit": 0,
+      "stdout_json_keys": [
+        "passed",
+        "cases"
+      ],
+      "stdout_contains": [
+        "分支独立",
+        "只改单句图形",
+        "授权自有优先"
+      ]
+    },
+    {
+      "id": "compile",
+      "script": "scripts/plan.py",
+      "stdin": "tests/utterances.json",
+      "stdout_json_keys": [
+        "tracks",
+        "states",
+        "edit"
+      ],
+      "stdout_contains": [
+        "\"total\": 37.0"
+      ]
+    },
+    {
+      "id": "draw",
+      "script": "scripts/render.py",
+      "stdin": "tests/utterances.json",
+      "stdout_json_keys": [
+        "colors",
+        "aspect"
+      ],
+      "stdout_contains": [
+        "9:16",
+        "RGB"
+      ]
+    }
+  ]
+}

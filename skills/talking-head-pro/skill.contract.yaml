@@ -1,0 +1,183 @@
+schema_version: "1.0"
+name: talking-head-pro
+version: "0.7.8"
+profile: team
+kind: workflow
+role: stage-skill
+stage_number: 8
+inputs:
+  - {name: kind, type: string, description: 选用已保存的个人第三档或指定只剪气口、轻结构化信息卡、大博主多轨特效或文艺口播空镜}
+  - {name: shelf, type: directory, description: 可选的授权图片、片段、动效和风格库}
+  - {name: cartoon, type: directory, description: 仅纯稿可用的透明动漫角色包和系统预演声授权}
+  - {name: look, type: string, description: 可选的模板配色名}
+  - {name: performance, type: directory, description: 可选的已授权离线回传表演，只适用于纯稿}
+  - {name: manuscript, type: local_file, description: 纯稿盲测只读正文，不接收导演单}
+  - {name: upstream, type: local_file, description: 可选的原工厂已存在的稿件与分镜，区别于盲测}
+  - {name: style, type: local_file, description: 仅含用户已选外观和节奏的个人风格文件}
+  - {name: resources, type: file, description: 本地模型及已授权图库，导演决策完成后才使用}
+  - {name: media, type: local_file, description: 真人原片}
+  - {name: lines, type: file, description: 已对齐语句或字幕}
+  - {name: direction, type: file, description: 章问题与语义动作}
+  - {name: library, type: file, description: 可选实拍与证据索引}
+  - {name: episode_art, type: file, description: 第三档本次独立渲染的无声画面及带来源的时钟回执}
+  - {name: plates, type: file, description: 可选独立图解与透明标注的合成清单}
+  - {name: show, type: file, description: 可选的分场景制作单和已核对的素材}
+  - {name: module, type: file, description: 单个模块或图层组合的参数}
+outputs:
+  - {name: rundown, type: file, description: 按原句编号和制作阶段输出开拍单、剪辑单、真实原片静帧和成片审片页}
+  - {name: handoff, type: file, description: 独立工程索引、导演来源、母片标识、时间轴和未闭合风险}
+  - {name: sync, type: directory, description: 仅导入已有分镜数据时生成的镜号与多轨时间轴的对应记录}
+  - {name: quality, type: file, description: 解码成片的时点、风险和人工复核状态}
+  - {name: revisions, type: directory, description: 可回退的局部版本、原声与字幕校验、重检结果}
+  - {name: original, type: file, description: 本片创作提要、审美与风格参考选择、时钟与回接复查结果}
+  - {name: composition, type: file, description: 按画面主次和素材空间安排的位置、连续性与复看提示，原片有独立遮罩记录}
+  - {name: coverage, type: file, description: 按句的选材依据、触发结果和人工复核项}
+  - {name: decisions, type: file, description: 章状态、动机、依赖、候选问题与素材需求}
+  - {name: long_sample, type: video, description: 虚拟人有声长片和章节校验记录，独立研发验收}
+  - {name: plan, type: directory, description: 分层制作清单、字幕与校验记录}
+  - {name: packets, type: file, description: 逐镜头相对时码、状态和动画依赖}
+  - {name: preview, type: video, description: 明示预演，待人工复核}
+  - {name: film, type: video, description: 有声真人原片和复核齐备后另存成片}
+  - {name: show, type: video, description: 横版节目与独立声轨，教学验收另计}
+  - {name: module, type: video, description: 单镜头或多个图层的静音图解}
+stops:
+  - 缺音画或来源与原稿不符
+  - 证据、时间码、数字和单位冲突
+  - 编辑目标不唯一或输出目录已存在
+delegates: []
+forbidden:
+  - 上传私人原片、未授权付费或自动发布
+  - 合成手势、编造现场、迁移参考节目素材
+state:
+  project: 按新目录写入，原工程只读
+  rollback: 回到原目录的 manifest 与数据
+approvals:
+  - {action: save_style, mode: explicit_user_request, required: true}
+  - {action: render, mode: preview_first, required: true}
+providers:
+  - name: local-reader
+    description: 仅在启用本机语义复核时发送本稿短句到本机回环地址，禁代理与跳转
+    network_allowlist: [127.0.0.1]
+    side_effect_boundary:
+      dry_run_no_remote_side_effects: true
+      apply_requires_explicit_user_approval: true
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+  - name: public-stock
+    description: 仅在明确需要检索并选定可用素材页时读取公开无声素材，不上传用户数据
+    network_allowlist: [mixkit.co, assets.mixkit.co]
+    side_effect_boundary:
+      dry_run_no_remote_side_effects: true
+      apply_requires_explicit_user_approval: true
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+  - name: local-ffmpeg
+    description: 本地处理，不需要任何密钥。环境只读取 THP_FONT、THP_NUM_FONT 字体路径，不输出环境内容。
+    classification: personal_local_byok
+    credential_sources: [env]
+    secrets_outside_skill_dir: true
+    network_allowlist: []
+    requires_credentials: false
+    dry_run_first: true
+    require_approval: true
+    redact_outputs: true
+scripts:
+  - {path: scripts/aircut.py, purpose: 按实测底噪缩短内段气口并核对原声原画时长}
+  - {path: scripts/relisten.py, purpose: 局部复听验证被转写漏掉的半句重说}
+  - {path: scripts/explain.py, purpose: 从语句抽出交易方向和同单位数量关系}
+  - {path: scripts/plot.py, purpose: 实现传递动画和跨句读数对齐}
+  - {path: scripts/illustration.py, purpose: 核对授权立绘并离线合成逐句试声和口型}
+  - {path: scripts/material_review.py, purpose: 按原句提示取材缺口并从原件和成片取样供比对}
+  - {path: scripts/original.py, purpose: 把本片原创画面按原声时钟回接并复审}
+  - {path: scripts/desk.py, purpose: 接受一句话和原片或纯稿，分阶段返回编排到母片}
+  - {path: scripts/brief_route.py, purpose: 只解释制作指令，不把正文当指令}
+  - {path: scripts/meaning.py, purpose: 校验宿主在首轮阅读后提供的原句动作}
+  - {path: scripts/speech_clock.py, purpose: 对齐真实词时码、复核停顿和重复接缝}
+  - {path: scripts/argument.py, purpose: 用原话揭示因果、对照和前后状态}
+  - {path: scripts/transformation.py, purpose: 以同一对象演示状态变化}
+  - {path: scripts/editorial.py, purpose: 按原句、对象、环境与讲述任务检查选材和视觉增量}
+  - {path: scripts/rundown.py, purpose: 导演交付给素材、表演与审片阶段的逐句清单}
+  - {path: scripts/stills.py, purpose: 用合成器渲染真人关键帧}
+  - {path: scripts/folio.py, purpose: 分开记录本期审美反馈和可复用外观}
+  - {path: scripts/qualification.py, purpose: 核对语义范围、操作禁令和数据更正}
+  - {path: scripts/factory_host.py, purpose: 只读调用本机 Video Factory 的原编导或校验器}
+  - {path: scripts/factory_sync.py, purpose: 统一原工厂分镜与高级执行时间轴并明确损失}
+  - {path: scripts/voice_direction.py, purpose: 约束表演能量和重音定位}
+  - {path: scripts/visual.py, purpose: 从说话内容建立视觉目的和对象状态}
+  - {path: scripts/reader.py, purpose: 可选本机语义复核}
+  - {path: scripts/series_scope.py, purpose: 跨句识别缺测和单位}
+  - {path: scripts/budget.py, purpose: 按最终可见时刻分配阅读时间}
+  - {path: scripts/identity.py, purpose: 保存及检查可迁移的个人风格}
+  - {path: scripts/safearea.py, purpose: 字幕边界、字形和裁切}
+  - {path: scripts/choreography.py, purpose: 动作轨迹和组合镜头}
+  - {path: scripts/assembly.py, purpose: 连续部件装配与前后遮挡}
+  - {path: scripts/parallel_items.py, purpose: 并列项按原话累积并保持位置}
+  - {path: scripts/verify_media.py, purpose: 逐帧解码并检测交付风险}
+  - {path: scripts/revise.py, purpose: 限定修改范围、复用未变片段并复检}
+  - {path: scripts/episode.py, purpose: 纯稿或有声视频共用的自动编排与原声入口}
+  - {path: scripts/scout.py, purpose: 受控分类检索和无声素材核验}
+  - {path: scripts/stock_frame.py, purpose: 检查运动、亮度、锐度与空位}
+  - {path: scripts/craft.py, purpose: 用几何网格生成原创三维物件示意}
+  - {path: scripts/relations.py, purpose: 识别可验算的语义关系和假设分支}
+  - {path: scripts/constraints.py, purpose: 约束排除与分配}
+  - {path: scripts/structures.py, purpose: 多领域数据、流向与待复核项}
+  - {path: scripts/capacity_story.py, purpose: 计算轮次与休息时间}
+  - {path: scripts/rhythm.py, purpose: 决定画面功能与节奏强度}
+  - {path: scripts/staging.py, purpose: 按实际表演安排人物位置、景别和转场}
+  - {path: scripts/figures.py, purpose: 将图形关系按词呈现}
+  - {path: scripts/analytical.py, purpose: 绘制占比、收支、时间序列与多方流向}
+  - {path: scripts/field.py, purpose: 投影场地与运动轨迹}
+  - {path: scripts/broadcast.py, purpose: 横版场景合成}
+  - {path: scripts/portrait.py, purpose: 竖版独立排版}
+  - {path: scripts/camera.py, purpose: 原画同帧取样}
+  - {path: scripts/bridge.py, purpose: 演出交接与离线回传核验}
+  - {path: scripts/review_page.py, purpose: 本机逐句审片与跨章跳转}
+  - {path: scripts/monitor_voice.py, purpose: 已完成的配音批次预对齐}
+  - {path: scripts/longfilm.py, purpose: 仅纯稿输入的本地分阶段流水线}
+  - {path: scripts/director.py, purpose: 纯稿分章和语义判定}
+  - {path: scripts/continuity.py, purpose: 跟踪已出现对象与局部修改影响}
+  - {path: scripts/sequence.py, purpose: 选择已核准的本地素材与镜头组合}
+  - {path: scripts/chapter_voice.py, purpose: 本地人声分批保存并检查音频}
+  - {path: scripts/resume_voice.py, purpose: 检查中断批次后，另存较短分段并校验原稿覆盖}
+  - {path: scripts/voice_assembly.py, purpose: 在人工诊断后核验分散回执，只合成正文缺口}
+  - {path: scripts/clockbook.py, purpose: 按逐字识别结果给各轨计时}
+  - {path: scripts/blocking.py, purpose: 按实际语音时刻计算人物景别与过渡}
+  - {path: scripts/audit_long.py, purpose: 从已导出的长片逐镜抽帧、统计出镜和提取审片段落}
+  - {path: scripts/viseme.py, purpose: 原创虚拟人语音驱动}
+  - {path: scripts/chapter_mix.py, purpose: 聚合声音分轨}
+  - {path: scripts/chapter_render.py, purpose: 章节渲染和完整解码}
+  - {path: scripts/module.py, purpose: 独立渲染单层或组合图解}
+  - {path: scripts/program.py, purpose: 组合画面与音轨并保留单独输出}
+  - {path: scripts/bind.py, purpose: 绑定审过的文字和来源}
+  - {path: scripts/sync_text.py, purpose: 已知稿与本地识别对齐}
+  - {path: scripts/pickup.py, purpose: 独立旁白的局部补录替换}
+  - {path: scripts/propose.py, purpose: 给出按句候选模块和素材需求}
+  - {path: scripts/capacity.py, purpose: 检查串行工位产出与在制品数量}
+  - {path: scripts/stock.py, purpose: 预览候选素材页或取回已选免许可费视频}
+  - {path: scripts/plan.py, purpose: 语义编排、素材核验与局部修订}
+  - {path: scripts/plates.py, purpose: 给独立动画工具导出制作要求并检查回传图层}
+  - {path: scripts/render.py, purpose: 读取分层工程并渲染}
+templates: [templates/business.yaml, templates/knowledge.yaml, templates/commerce.yaml]
+tests:
+  - {path: tests/adaptive.py, purpose: 跨题材验证和错误推导拦截}
+  - {path: tests/bridge_check.py, purpose: 外部表演离线协议与篡改测试}
+  - {path: tests/long_story.py, purpose: 试稿换题、顺序回放、断链和错误单位}
+  - {path: tests/material_check.py, purpose: 跨题材核查无同词素材与原创取舍、证据边界和实片取样}
+  - {path: tests/desk_test.py, purpose: 跨题材编排、入口、原话锚点、图层与时钟测试}
+  - {path: tests/self-test.json, purpose: 分层依赖、改稿和停止条件}
+evaluation:
+  score_scope: structural_readiness
+  case_portfolio:
+    success: tests/self-test.json
+    failure: 非法回看、材料缺失和换单位
+    high_risk: 缺证据与生成替代物
+  type_checks: [cross_stage_io, partial_failure, aggregation]
+  gates:
+    baseline: 单层与真实素材验算
+    holdout: 留出整片盲测
+    negative_transfer: 局部编辑与回退
+  claims: {utility: false}

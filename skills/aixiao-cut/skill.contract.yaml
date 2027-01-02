@@ -1,12 +1,14 @@
 schema_version: "1.0"
 name: aixiao-cut
-version: "0.9.0"
+version: "0.10.0"
 kind: orchestrator
 profile: team
 role: orchestrator
 
 inputs:
-  - {name: from_project, type: path, required: false, description: 按第 02、04、05、06 或 07 关已有工程确定编辑归属}
+  - {name: video, type: path, required: false, description: 显式绑定的本地直播视频或单视频目录}
+  - {name: out, type: path, required: false, description: 本地直播切片的新工程路径}
+  - {name: from_project, type: path, required: false, description: 按第 02、04、05、06、07、08 或 10 关已有工程确定编辑归属}
   - name: user_intent
     type: string
     required: true
@@ -17,6 +19,7 @@ inputs:
     description: 可选的宿主 Skill 安装目录列表
 
 outputs:
+  - {name: live_result, type: file, description: 绑定视频时透传成片或按需候选与净片，保留子入口退出码}
   - name: routing_decision
     type: json
     description: 子 Skill、场景类型、渲染器、模板编号、公开名、原稿和下一步说明
@@ -25,6 +28,10 @@ outputs:
     description: install.sh --dry-run 预览计划或 --apply 执行结果
 
 delegates:
+  - skill: live-highlight-clipper
+    when: 第 10 关整场直播自动选段、两类原声二剪、口播包装与候选续做
+  - skill: talking-head-pro
+    when: 第 08 关口播信息卡、多轨特效、文艺口播空镜或原工程的局部修改
   - skill: vlog-beat-cut
     when: 第 07 关用自带实拍或按主题搜片做卡点快剪，缺片仅补缺口，也支持调色、标签与原工程续改
   - skill: broll-voice-story
@@ -62,6 +69,8 @@ approvals:
     required: true
 
 scripts:
+  - {path: scripts/live_routes.py, purpose: 将原话与视频交给同级切片入口，支持按需确认和续剪}
+  - {path: scripts/talk_routes.py, purpose: 透传第 08 关指令，保留正文并区分气口初剪和三种制作类型}
   - {path: scripts/screen_routes.py, purpose: 录屏制作按既有素材与新操作分流}
   - {path: scripts/mg_routes.py, purpose: 第 04 关按指令区分流，保留文案}
   - {path: scripts/course_routes.py, purpose: 第 02 关三种制作方式}
@@ -75,7 +84,7 @@ templates:
 
 tests:
   - path: tests/self-test.json
-    purpose: 校验总控路由脚本对第 01/02/03/04/05/06/07 关及未知形态的确定性输出
+    purpose: 校验总控路由脚本对第 01/02/03/04/05/06/07/08/10 关及未知形态的确定性输出
 
 evaluation:
   score_scope: structural_readiness

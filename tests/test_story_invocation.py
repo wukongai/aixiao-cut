@@ -53,6 +53,38 @@ def test_camp_interaction_standard():
             assert name in with_templates and name==contract['name']
             # The three independent lesson entry points are checked in test_course_invocation.py.
             continue
+        if name=='live-highlight-clipper':
+            # 只编排选段、净剪、口播，不能把下游口播模板注册成自己的模板。
+            assert name not in with_templates and contract['role']=='orchestrator'
+            assert contract['stage_number']==10 and contract['name']==name and 10 not in owners
+            owners[10]=name
+            assert (root/'scripts/run.py').is_file()
+            assert (SKILLS_ROOT/'talking-head-pro/scripts/desk.py').is_file()
+            for kind in ('故事金句','带货'):
+                cmd=f'用 {name} 把文件夹里的直播视频切出 2 条{kind}切片'
+                for suffix in ('','，先看候选切点再确认','，先看净片'):
+                    result=run(ROUTER,'--json','--intent',cmd+suffix)
+                    assert result['matched_skill']==name and result['status']=='matched'
+            assert run(ROUTER,'--json','--intent','用 live-highlight-clipper 自动发布')['status']=='out_of_scope'
+            continue
+        if name=='talking-head-pro':
+            # 口播的制作档位与配色可交叉选用，按两维矩阵验证真实契约。
+            assert contract['stage_number']==8 and contract['name']==name and 8 not in owners
+            owners[8]=name
+            looks=[spec for spec in templates if spec.skill==name]
+            assert len(looks)==3 and {x.data['family'] for x in looks}=={'knowledge','commerce','business'}
+            assert {item['name'] for item in contract['inputs']} >= {'kind','look'}
+            assert {item['name'] for item in contract['outputs']} >= {'preview','film'}
+            assert run(ROUTER,'--json','--intent','用 talking-head-pro，只剪气口')['level']==1
+            for level,kind in enumerate(('轻结构化信息卡','大博主多轨特效','文艺口播空镜'),2):
+                for look in looks:
+                    cmd=f'用 {name} 做{kind}，选{look.display_name}：'+TEXT
+                    result=run(ROUTER,'--json','--intent',cmd)
+                    assert result['matched_skill']==name and result['status']=='matched'
+                    assert result['manuscript']==TEXT and result['level']==level
+                    assert result['look']==look.data['family'] and result['production_type']==kind
+            assert run(ROUTER,'--json','--intent','用 talking-head-pro，轻结构化信息卡和大博主多轨特效')['status']=='needs_input'
+            continue
         if contract.get('role') in {'orchestrator','auditor-and-distiller'} and name not in with_templates:
             continue
         assert name in with_templates and contract['name']==name

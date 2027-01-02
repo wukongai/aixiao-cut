@@ -1,0 +1,45 @@
+{
+  "id": "thp-knowledge",
+  "skill": "talking-head-pro",
+  "category": "talking-head",
+  "style_code": "B",
+  "display_name": "清爽知识 IP 浅白风",
+  "aliases": [
+    "浅白风",
+    "知识IP",
+    "知识浅白"
+  ],
+  "family": "knowledge",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 25,
+    "ratio": "9:16"
+  },
+  "safe_area": {
+    "top": 0.1,
+    "bottom": 0.21,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#F5F3EB",
+    "ink": "#102F39",
+    "muted": "#4A6576",
+    "accent": "#087C70",
+    "second": "#A54224"
+  },
+  "typography": {
+    "title": "无衬线中黑",
+    "body": "无衬线常规"
+  },
+  "layout": "步骤与旁注",
+  "pip": "左上",
+  "rhythm": "逐项讲解与复述",
+  "audio": {
+    "mode": "保留原声",
+    "bed_db": -27,
+    "events": [
+      "BREAK"
+    ]
+  }
+}

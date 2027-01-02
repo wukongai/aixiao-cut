@@ -1,0 +1,48 @@
+{
+  "id": "thp-business",
+  "skill": "talking-head-pro",
+  "category": "talking-head",
+  "style_code": "A",
+  "display_name": "精品商业深度解说风",
+  "aliases": [
+    "商业深色大博主风",
+    "商业深度解说",
+    "小Lin说标杆"
+  ],
+  "family": "business",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 25,
+    "ratio": "9:16"
+  },
+  "safe_area": {
+    "top": 0.1,
+    "bottom": 0.21,
+    "right": 0.15
+  },
+  "palette": {
+    "bg": "#091927",
+    "ink": "#F9F5EB",
+    "muted": "#9AB3C3",
+    "accent": "#F7C66D",
+    "second": "#67DCCB"
+  },
+  "typography": {
+    "title": "无衬线中黑",
+    "body": "无衬线常规"
+  },
+  "layout": "论据主画面",
+  "pip": "右下",
+  "rhythm": "设问、举证、回扣",
+  "audio": {
+    "mode": "保留原声",
+    "bed_db": -21,
+    "events": [
+      "BREAK",
+      "RECALL",
+      "FLOW",
+      "PART"
+    ]
+  }
+}

@@ -9,6 +9,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+import live_routes
 
 kit = Path(__file__).resolve().parents[3]
 if (kit / 'engine/course_presets.py').is_file():
@@ -124,7 +125,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "status": "needs_input",
             "matched_skill": None,
             "reason": "缺少具体视频形态或需求描述，请补充你要做的视频类型与文案。",
-            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo","broll-voice-story","vlog-beat-cut"],
+            "available_skills": [r["skill"] for r in ROUTE_RULES] + ["image-flip-course","whiteboard-explainer","mg-data-explainer","screen-demo-edit","auto-screen-demo","broll-voice-story","vlog-beat-cut","talking-head-pro",live_routes.NAME],
         }
 
     command, content = split_course(text)
@@ -134,6 +135,12 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
     # Inspect just the first command, even when the material mentions a different Skill.
     mg_head,mg_body=split_mg(text,MG_STYLES)
     narrow=min([command,story_head,mg_head if mg_body else text],key=len).strip().lower()
+    live = live_routes.route(kit, narrow, from_project)
+    if live is not None:
+        return live
+    from talk_routes import route as talk_route
+    talk=talk_route(kit,text,narrow,from_project)
+    if talk is not None:return talk
     vlog=vlog_entry(text,from_project,narrow)
     if vlog is not None:
         return vlog
@@ -235,7 +242,7 @@ def route_intent(intent: str, from_project=None) -> dict[str, Any]:
             "matched_skill": None,
             "reason": "未匹配到可制作的视频形态。请按可用清单选择。",
             "available_skills": [
-                {"skill": r["skill"], "stage": r["stage"], "label": r["label"]} for r in ROUTE_RULES
+                {"skill": r["skill"], "stage": r["stage"], "label": r["label"]} for r in [*ROUTE_RULES, live_routes.LABEL]
             ],
         }
 
@@ -261,8 +268,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AI Editing Workbench 总控路由检查")
     parser.add_argument("--intent", default="", help="用户一句话剪辑意图；为空时尝试从 stdin 读取")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出")
-    parser.add_argument("--from-project",type=Path,help="第 02、04、05、06 或 07 关已有工程，按原类型处理后续操作")
+    parser.add_argument("--from-project",type=Path,help="第 02、04、05、06、07、08 或 10 关已有工程，按原类型处理后续操作")
+    parser.add_argument("--video", type=Path, help="显式传入本地直播文件或目录时调用直播切片入口")
+    parser.add_argument("--out", type=Path, help="直播切片新工程目录")
     args = parser.parse_args(argv)
+    if args.out and not args.video:
+        parser.error("--out 需要 --video")
+    if args.video and args.json:
+        parser.error("--json 仅查询路由，执行时请去掉该选项")
 
     intent = args.intent
     from_stdin = False
@@ -271,6 +284,9 @@ def main(argv: list[str] | None = None) -> int:
         from_stdin = True
 
     result = route_intent(intent,args.from_project)
+    if args.video:
+        args.intent = intent
+        return live_routes.execute(kit, result, args)
     if args.json or from_stdin:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif result.get("matched_skill") == "story-book-motion":

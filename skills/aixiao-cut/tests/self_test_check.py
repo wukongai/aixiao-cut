@@ -180,6 +180,36 @@ def main() -> int:
             assert r['status']=='needs_input'
         count+=1
     count+=2
+    for choice in ('轻结构化信息卡','大博主多轨特效','文艺口播空镜'):
+        req='用 talking-head-pro，制作类型选'+choice+'，把我文件夹里的口播原片做成视频。'
+        r=route_intent(req+'：讲稿中提到白板和录屏')
+        if (SKILL_DIR.parent/'talking-head-pro/scripts/desk.py').exists():
+            assert r['matched_skill']=='talking-head-pro' and r['production_type']==choice and r['manuscript']=='讲稿中提到白板和录屏'
+        else:assert r['status']=='needs_input'
+        count+=1
+    for kind in ('带货','故事金句'):
+        live=route_intent('用 live-highlight-clipper 把文件夹里的直播视频切出 2 条'+kind+'切片')
+        if (SKILL_DIR.parent/'live-highlight-clipper/scripts/run.py').is_file():
+            assert live['matched_skill']=='live-highlight-clipper'
+        else:
+            assert live['status']=='needs_input'
+        count+=1
+    assert route_intent('用 PPT 动效课件：直播带货切片的操作方法')['matched_skill']!='live-highlight-clipper'
+    assert route_intent('用 live-highlight-clipper 切片并自动发布')['status']=='out_of_scope'
+    for verb in ['制作直播切片教程','直接挂车','讲解如何剪带货切片','写脚本','写一份带货切片脚本']:
+        assert route_intent('用 live-highlight-clipper '+verb)['status']=='out_of_scope'
+        count+=1
+    assert route_intent('不用 live-highlight-clipper，给我剪气口')['matched_skill']!='live-highlight-clipper'
+    assert route_intent('给直播切片审核视频')['matched_skill']=='video-case-auditor'
+    count+=2
+    if (SKILL_DIR.parent/'live-highlight-clipper/scripts/run.py').is_file():
+        for verb in ['先看看直播候选切点','把访谈切成两段，只看候选']:
+            assert route_intent(verb)['matched_skill']=='live-highlight-clipper'
+            count+=1
+    count+=2
+    assert route_intent('用 talking-head-pro，轻结构化信息卡和大博主多轨特效')['status']=='needs_input'
+    assert route_intent('用 PPT 动效课件：文艺口播空镜与大博主多轨特效')['matched_skill']!='talking-head-pro'
+    count+=2
     print(
         json.dumps(
             {

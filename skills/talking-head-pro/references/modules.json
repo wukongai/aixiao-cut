@@ -1,0 +1,109 @@
+{
+  "footage": {
+    "name": "实拍组接或分屏",
+    "needs": [
+      "clips"
+    ],
+    "when": "对照实拍，或不改变文字和原声切到其他现场"
+  },
+  "host": {
+    "name": "原片人物窗",
+    "needs": [
+      "clips"
+    ],
+    "when": "用本人原片，不自动制作假动作"
+  },
+  "headline": {
+    "name": "题眼与回扣",
+    "needs": [
+      "text"
+    ],
+    "when": "讲问题、强调结论或揭晓数值"
+  },
+  "metric": {
+    "name": "单指标",
+    "needs": [
+      "value",
+      "unit"
+    ],
+    "when": "单个指标与量纲，等待重音揭晓"
+  },
+  "board": {
+    "name": "逐项检验",
+    "needs": [
+      "items"
+    ],
+    "when": "比较候选并按讲解逐项否定、聚焦"
+  },
+  "ribbon": {
+    "name": "列举后归纳",
+    "needs": [
+      "items"
+    ],
+    "when": "概念逐一进入，收束为一个结论"
+  },
+  "network": {
+    "name": "流向和反馈",
+    "needs": [
+      "nodes",
+      "edges"
+    ],
+    "when": "角色、资产、消息、因果方向与反向流"
+  },
+  "series": {
+    "name": "对齐多序列",
+    "needs": [
+      "x",
+      "series",
+      "unit"
+    ],
+    "when": "多条数据共用横轴、突出事件和选区"
+  },
+  "share": {
+    "name": "占比分解",
+    "needs": [
+      "values",
+      "total",
+      "labels"
+    ],
+    "when": "先呈现分母再高亮组成部分"
+  },
+  "rail": {
+    "name": "跨段时间轴",
+    "needs": [
+      "items"
+    ],
+    "when": "切资料时保留讲解位置和事件顺序"
+  },
+  "focus": {
+    "name": "原件局部定位",
+    "needs": [
+      "target"
+    ],
+    "when": "原件入场之后标出一个有据可查的区域"
+  },
+  "compare": {
+    "name": "同尺度方案对比",
+    "needs": [
+      "items",
+      "max",
+      "unit"
+    ],
+    "when": "比较不同假设下同一指标的大小"
+  },
+  "line": {
+    "name": "串行工位与瓶颈",
+    "needs": [
+      "case"
+    ],
+    "when": "按每一步到达数量限制实际产出"
+  },
+  "queue": {
+    "name": "队列与在制品",
+    "needs": [
+      "case",
+      "step"
+    ],
+    "when": "同时展示剩余等待物和交付物，核对总量"
+  }
+}

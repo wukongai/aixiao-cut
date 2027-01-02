@@ -77,6 +77,12 @@ bash install.sh --apply
 
 运行环境使用 Python 3.10 及以上、`vlog` 依赖组、FFmpeg、ffprobe 和中文字体。可用 python3 -m pip install ".[vlog]" 安装这组 Python 依赖。第 06 关环境已有同组依赖时可复用。首次安装早于本入口的用户需要更新本地套件。
 
+### 第 10 关直播与访谈自动切片
+
+在已配置本地识别与高级口播的 Mac 上，把一场有声直播放进文件夹。告诉 [直播切片助手](skills/live-highlight-clipper/SKILL.md#一句话入口) “用 live-highlight-clipper 把文件夹里的直播视频切出 2 条带货切片”。故事类可将“带货”换成“故事金句”。默认输出带原声和包装的竖屏 MP4。只想先挑片时加“先看候选切点再确认”。
+
+总控与子入口调用同一份流程。统一安装脚本会注册子入口，不会下载模型。详见[本地环境与可选停点](skills/live-highlight-clipper/references/runtime.md)。
+
 ## 二、为什么是「真·工程化 Skill」而不是一段长提示词？
 
 打开任意一个关卡目录（如 `skills/text-motion-card/`），都能直接看到工程化分层：
@@ -112,6 +118,8 @@ aixiao-cut/
 │   ├── auto-screen-demo/              # 第 05 关，自动录制操作教程
 │   ├── broll-voice-story/             # 第 06 关，空镜混剪解说
 │   ├── vlog-beat-cut/                 # 第 07 关，实拍卡点快剪
+│   ├── talking-head-pro/              # 第 08 关，高级口播
+│   ├── live-highlight-clipper/        # 第 10 关，直播与访谈自动切片
 │   ├── mg-data-explainer/             # 第 04 关，动态图表和原理解说
 │   ├── story-book-motion/             # 第 03 关，静态插画运镜或代码动画
 │   └── video-case-auditor/            # 5-搜案例审片 & 第 11/12 关：爆款风格蒸馏与个人风格库
@@ -129,7 +137,7 @@ aixiao-cut/
 
 | 关号 | Skill 名称 | 视觉形态（管线分类） | 内置强反差风格 | 声音策略 | 状态 |
 |---|---|---|---|---|---|
-| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.9.0 |
+| 总控 | `aixiao-cut` | 工作台路由与模板注册表 | 自动汇聚全部子 Skill 模板 | 按子 Skill 路由 | v0.10.0 |
 | 第 01 关 | `text-motion-card` | `text-motion`（纯文字动效） | 暖白书单治愈 / 暗黑冲击痛点 / 极简快讯清单 | 仅纯 BGM（严禁人声） | ✅ v0.4.0 |
 | 第 02 关 | [ppt-motion-course](skills/ppt-motion-course/SKILL.md) | PPT 动效课件 | 统一按类型调用、定向改页与个人模板 | 动态 PPT 默认横版讲解 | v0.5.0 |
 | 第 02 关 | [image-flip-course](skills/image-flip-course/SKILL.md) | 图片翻页课件 | 用自己的图片翻页 | 默认竖屏上图下文，配音讲解或纯配乐快讯 | v1.2.0 |
@@ -141,7 +149,9 @@ aixiao-cut/
 | 第 05 关 | [auto-screen-demo](skills/auto-screen-demo/SKILL.md) | AI 全自动录屏 | 浅白、深色、横版课程 | 讲解对齐实录 | v1.2.0 |
 | 第 06 关 | [broll-voice-story](skills/broll-voice-story/SKILL.md) | 空镜混剪解说 | 青橙电影商业风、黑金认知观点风、温暖治愈散文风 | 解说、配乐与同步字幕 | v1.1.0 |
 | 第 07 关 | [vlog-beat-cut](skills/vlog-beat-cut/SKILL.md) | 实拍卡点快剪 | 高燃强鼓点卡点风、日系胶片治愈风、好物种草弹窗风 | 原创器乐与可选同期声 | v1.3.0 |
-| 第 08–14 关 | 逐关递增 | 口播 / 切片 / 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
+| 第 08 关 | [高级口播](skills/talking-head-pro/SKILL.md) | 真人口播剪辑与包装 | 只剪气口、轻结构化信息卡、大博主多轨特效、叙事空镜 | 支持保留原声 | v0.7.8 |
+| 第 10 关 | [直播与访谈自动切片](skills/live-highlight-clipper/SKILL.md) | 完整直播自动选段 | 故事金句、直播带货 | 原声二剪和高级口播包装 | v0.4.0 |
+| 第 09、11–14 关 | 逐关递增 | 蒸馏 / 风格库 / 数字人 / 工作台 | 跟随每关子 Skill | 跟随每关子 Skill | ⏳ 研发中 |
 
 ## 四、快速验证（开发者 / 主讲人）
 
